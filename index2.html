@@ -250,6 +250,11 @@
                 <div class="text-xs sm:text-sm font-semibold tracking-widest text-slate-400 uppercase mt-1">
                     HARI STREAK AKTIF
                 </div>
+                <!-- Estimasi Tanggal Selesai -->
+                <div class="mt-2.5 inline-flex items-center space-x-1.5 px-3 py-1 rounded-md bg-slate-900/90 border border-slate-800 text-xs text-slate-300">
+                    <span class="text-slate-500">📅</span>
+                    <span>Berakhir pada : <strong id="end-date-text" class="text-sky-400 font-bold">-</strong></span>
+                </div>
             </div>
 
             <!-- Progress Bar dengan Batas -->
@@ -463,6 +468,7 @@
         const nextTierInfoEl = document.getElementById('next-tier-info');
         const tierBadgeEl = document.getElementById('tier-badge');
         const terminalLogEl = document.getElementById('terminal-log');
+        const endDateTextEl = document.getElementById('end-date-text');
 
         /**
          * 3. EFEK SUARA SINTETIS (TONE.JS)
@@ -496,6 +502,23 @@
         function updateUI() {
             streakCountEl.textContent = streakCount;
             targetDaysEl.textContent = targetDays;
+
+            // Hitung estimasi tanggal berakhir (hari ini + sisa hari)
+            const remainingDays = Math.max(targetDays - streakCount, 0);
+            const estimatedDate = new Date();
+            estimatedDate.setDate(estimatedDate.getDate() + remainingDays);
+
+            const formattedDate = estimatedDate.toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+
+            if (streakCount >= targetDays) {
+                endDateTextEl.textContent = `${formattedDate} (Target Tercapai! 🎉)`;
+            } else {
+                endDateTextEl.textContent = `${formattedDate} (Sisa ${remainingDays} hari)`;
+            }
 
             // Hitung persentase progres
             const rawPercent = Math.min((streakCount / targetDays) * 100, 100);
