@@ -222,7 +222,7 @@
             </div>
 
             <!-- Sub-judul instruksi -->
-            <p class="text-xs sm:text-sm text-slate-400 mb-4">
+            <p id="instruction-text" class="text-xs sm:text-sm text-slate-400 mb-4">
                 Klik / tekan api di bawah untuk <span class="text-slate-200 font-semibold">git commit</span> hari ini!
             </p>
 
@@ -384,7 +384,21 @@
          */
         let streakCount = parseInt(localStorage.getItem('devStreakCount')) || 0;
         let targetDays = parseInt(localStorage.getItem('devStreakTarget')) || 365;
+        let lastCheckInDate = localStorage.getItem('devLastCheckInDate') || '';
         let soundEnabled = true;
+
+        // Helper mendapatkan tanggal hari ini dalam format YYYY-MM-DD (waktu lokal)
+        function getTodayDateString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function hasCheckedInToday() {
+            return lastCheckInDate === getTodayDateString();
+        }
 
         // Daftar sesi warna api berdasarkan jumlah hari
         const flameTiers = [
@@ -469,12 +483,13 @@
         const tierBadgeEl = document.getElementById('tier-badge');
         const terminalLogEl = document.getElementById('terminal-log');
         const endDateTextEl = document.getElementById('end-date-text');
+        const instructionTextEl = document.getElementById('instruction-text');
 
         /**
          * 3. EFEK SUARA SINTETIS (TONE.JS)
          */
         let synth = null;
-        function playIgniteSound(streak) {
+        function playIgniteSound(streak, isAlreadyCheckedIn = false) {
             if (!soundEnabled) return;
             try {
                 if (!synth) {
@@ -486,6 +501,11 @@
                 }
                 if (Tone.context.state !== 'running') {
                     Tone.start();
+                }
+                if (isAlreadyCheckedIn) {
+                    // Suara lembut menandakan sudah absen hari ini
+                    synth.triggerAttackRelease('G3', '32n');
+                    return;
                 }
                 // Nada naik sedikit setiap kelipatan tertentu agar terasa progresif
                 const notes = ['C4', 'E4', 'G4', 'B4', 'C5', 'E5'];
@@ -502,6 +522,13 @@
         function updateUI() {
             streakCountEl.textContent = streakCount;
             targetDaysEl.textContent = targetDays;
+
+            // Update status instruksi absen harian (1x sehari)
+            if (hasCheckedInToday()) {
+                instructionTextEl.innerHTML = `<span class="text-emerald-400 font-semibold">✔ Absen hari ini selesai!</span> Kembali lagi besok untuk lanjut streak.`;
+            } else {
+                instructionTextEl.innerHTML = `Klik / tekan api di bawah untuk <span class="text-slate-200 font-semibold">git commit</span> hari ini! (1x/hari)`;
+            }
 
             // Hitung estimasi tanggal berakhir (hari ini + sisa hari)
             const remainingDays = Math.max(targetDays - streakCount, 0);
@@ -547,12 +574,13 @@
             // Simpan ke localStorage
             localStorage.setItem('devStreakCount', streakCount);
             localStorage.setItem('devStreakTarget', targetDays);
+            localStorage.setItem('devLastCheckInDate', lastCheckInDate);
         }
 
         /**
          * 5. EFEK PARTIKEL, SHOCKWAVE & TEKS MELAYANG SAAT API DITEKAN
          */
-        function triggerFlameEffects() {
+        function triggerFlameEffects(customLabel = '+1 DAY 🔥', isDailyLimit = false) {
             // 1. Efek Squish / Membal pada Api
             flameContainer.classList.remove('flame-clicked');
             void flameContainer.offsetWidth; // Trigger reflow
@@ -565,17 +593,20 @@
             flameContainer.appendChild(wave);
             setTimeout(() => wave.remove(), 650);
 
-            // 3. Teks Melayang (+1 DAY!)
+            // 3. Teks Melayang (+1 DAY! atau info sudah absen)
             const floatTxt = document.createElement('div');
             floatTxt.className = 'floating-text';
-            floatTxt.textContent = '+1 DAY 🔥';
-            floatTxt.style.left = `${50 + (Math.random() * 40 - 20)}%`;
+            floatTxt.textContent = customLabel;
+            floatTxt.style.left = `${50 + (Math.random() * 30 - 15)}%`;
             floatTxt.style.top = '20%';
+            if (isDailyLimit) {
+                floatTxt.style.fontSize = '0.85rem';
+            }
             flameContainer.appendChild(floatTxt);
             setTimeout(() => floatTxt.remove(), 900);
 
             // 4. Ledakan Percikan Api (Sparks)
-            const sparkCount = 14;
+            const sparkCount = isDailyLimit ? 6 : 14;
             for (let i = 0; i < sparkCount; i++) {
                 const spark = document.createElement('div');
                 spark.className = 'spark';
@@ -602,28 +633,35 @@
                 setTimeout(() => spark.remove(), 800);
             }
 
-            // 5. Animasi Pop pada Angka Counter
-            streakCountEl.style.transform = 'scale(1.18)';
-            streakCountEl.style.color = 'var(--flame-inner)';
-            setTimeout(() => {
-                streakCountEl.style.transform = 'scale(1)';
-                streakCountEl.style.color = '#ffffff';
-            }, 180);
+            // 5. Animasi Pop pada Angka Counter hanya saat streak bertambah
+            if (!isDailyLimit) {
+                streakCountEl.style.transform = 'scale(1.18)';
+                streakCountEl.style.color = 'var(--flame-inner)';
+                setTimeout(() => {
+                    streakCountEl.style.transform = 'scale(1)';
+                    streakCountEl.style.color = '#ffffff';
+                }, 180);
+            }
         }
 
         /**
          * 6. EVENT LISTENERS INTERAKSI
          */
         function handleFlameClick() {
-            if (streakCount < targetDays) {
-                streakCount++;
-            } else {
-                // Jika sudah mencapai batas, tetap bisa diklik untuk efek visual
-                streakCount++;
+            // Cek apakah hari ini sudah melakukan absen/commit
+            if (hasCheckedInToday()) {
+                triggerFlameEffects('SUDAH ABSEN HARI INI ✔', true);
+                playIgniteSound(streakCount, true);
+                terminalLogEl.textContent = `> error: daily_limit_reached (1x/day) // come back tomorrow!`;
+                return;
             }
 
-            triggerFlameEffects();
-            playIgniteSound(streakCount);
+            // Catat tanggal hari ini & tambah streak
+            lastCheckInDate = getTodayDateString();
+            streakCount++;
+
+            triggerFlameEffects('+1 DAY 🔥', false);
+            playIgniteSound(streakCount, false);
             updateUI();
 
             // Update log terminal
@@ -642,8 +680,8 @@
         // Fungsi Simulasi Cepat untuk Melihat Perubahan Warna Api
         window.setStreakDemo = function(days) {
             streakCount = days;
-            triggerFlameEffects();
-            playIgniteSound(streakCount);
+            triggerFlameEffects(`TIER PREVIEW (${days}d)`, false);
+            playIgniteSound(streakCount, false);
             updateUI();
             terminalLogEl.textContent = `> simulated_streak_set_to(${days})`;
         };
@@ -655,11 +693,12 @@
             soundToggleBtn.textContent = soundEnabled ? '🔊 SFX: ON' : '🔇 SFX: OFF';
         });
 
-        // Reset Streak
+        // Reset Streak (juga mereset status absen hari ini agar bisa mulai dari 0)
         document.getElementById('btn-reset').addEventListener('click', () => {
             streakCount = 0;
+            lastCheckInDate = '';
             updateUI();
-            terminalLogEl.textContent = '> streak_reset_to_0 // fresh_start';
+            terminalLogEl.textContent = '> streak_reset_to_0 // ready_for_today';
         });
 
         // Modal Pengaturan Batas Hari (e.g., 365, 100, 30)
