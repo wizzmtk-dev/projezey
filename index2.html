@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevStreak // 365 Days Coding Challenge</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: JetBrains Mono for IT/Coding Vibe -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js untuk efek suara sintetis saat api ditekan -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #090d16;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Background Matrix/Code Canvas */
+        #code-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.22;
+            pointer-events: none;
+        }
+
+        /* Custom CSS Variables untuk Tema Warna Api Dinamis */
+        :root {
+            --flame-outer: #ea580c;
+            --flame-mid: #f97316;
+            --flame-inner: #fde047;
+            --flame-glow: rgba(249, 115, 22, 0.55);
+            --accent-color: #f97316;
+        }
+
+        /* Container Api Interaktif */
+        .flame-wrapper {
+            position: relative;
+            width: 180px;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .flame-wrapper:hover {
+            transform: scale(1.05);
+        }
+
+        .flame-wrapper:active, .flame-clicked {
+            transform: scale(0.92) !important;
+        }
+
+        /* Efek Cahaya Latar Belakang Api */
+        .flame-aura {
+            position: absolute;
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--flame-glow) 0%, transparent 70%);
+            filter: blur(18px);
+            animation: pulseAura 2.5s infinite alternate ease-in-out;
+            transition: background 0.6s ease;
+        }
+
+        @keyframes pulseAura {
+            0% { transform: scale(0.9); opacity: 0.7; }
+            100% { transform: scale(1.25); opacity: 1; }
+        }
+
+        /* Animasi Gerakan Lidah Api SVG */
+        .flame-svg {
+            width: 150px;
+            height: 175px;
+            z-index: 10;
+            filter: drop-shadow(0 0 18px var(--flame-glow));
+            transition: filter 0.6s ease;
+        }
+
+        .flame-outer-path {
+            fill: var(--flame-outer);
+            transform-origin: bottom center;
+            animation: flickerOuter 1.8s infinite alternate ease-in-out;
+            transition: fill 0.6s ease;
+        }
+
+        .flame-mid-path {
+            fill: var(--flame-mid);
+            transform-origin: bottom center;
+            animation: flickerMid 1.3s infinite alternate-reverse ease-in-out;
+            transition: fill 0.6s ease;
+        }
+
+        .flame-inner-path {
+            fill: var(--flame-inner);
+            transform-origin: bottom center;
+            animation: flickerInner 0.9s infinite alternate ease-in-out;
+            transition: fill 0.6s ease;
+        }
+
+        @keyframes flickerOuter {
+            0% { transform: scaleY(1) skewX(-1.5deg); }
+            50% { transform: scaleY(1.04) skewX(1.5deg); }
+            100% { transform: scaleY(0.98) skewX(-1deg); }
+        }
+
+        @keyframes flickerMid {
+            0% { transform: scaleY(0.97) skewX(2deg); }
+            100% { transform: scaleY(1.05) skewX(-2deg); }
+        }
+
+        @keyframes flickerInner {
+            0% { transform: scale(0.96, 1.03); }
+            100% { transform: scale(1.04, 0.96); }
+        }
+
+        /* Partikel Percikan Api saat Ditekan */
+        .spark {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 20;
+            background: var(--flame-inner);
+            box-shadow: 0 0 8px var(--flame-mid);
+        }
+
+        /* Gelombang Kejut (Ripple) saat Ditekan */
+        .shockwave {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 3px solid var(--flame-inner);
+            pointer-events: none;
+            z-index: 15;
+            animation: expandShockwave 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes expandShockwave {
+            0% { transform: scale(0.6); opacity: 0.95; }
+            100% { transform: scale(2.3); opacity: 0; }
+        }
+
+        /* Floating Text (+1 DAY / COMMIT!) */
+        .floating-text {
+            position: absolute;
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: var(--flame-inner);
+            text-shadow: 0 0 10px var(--flame-outer);
+            pointer-events: none;
+            z-index: 30;
+            animation: floatUp 0.9s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.8); opacity: 1; }
+            100% { transform: translateY(-85px) scale(1.15); opacity: 0; }
+        }
+
+        /* Terminal Glassmorphism Card */
+        .terminal-card {
+            background: rgba(13, 19, 33, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 relative">
+
+    <!-- Background Animasi Kode & Matrix IT -->
+    <canvas id="code-canvas"></canvas>
+
+    <!-- Main Terminal Window -->
+    <main class="terminal-card w-full max-w-xl rounded-2xl overflow-hidden z-10 transition-all duration-300">
+        
+        <!-- Header Ala Terminal / VS Code -->
+        <div class="bg-slate-900/90 px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
+                <span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>
+                <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+                <span class="ml-2 text-xs text-slate-400 font-semibold tracking-wider">~/dev/streak-tracker.sh</span>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button id="sound-toggle" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="Toggle Sound Effect">
+                    🔊 SFX: ON
+                </button>
+            </div>
+        </div>
+
+        <!-- Konten Utama -->
+        <div class="p-6 sm:p-8 flex flex-col items-center text-center">
+
+            <!-- Status Tier Badge -->
+            <div id="tier-badge" class="px-3.5 py-1 rounded-full text-xs font-bold tracking-widest uppercase mb-2 border transition-all duration-500"
+                 style="border-color: var(--accent-color); color: var(--accent-color); background: rgba(249, 115, 22, 0.1);">
+                TIER 01 // SPARK IGNITION
+            </div>
+
+            <!-- Sub-judul instruksi -->
+            <p class="text-xs sm:text-sm text-slate-400 mb-4">
+                Klik / tekan api di bawah untuk <span class="text-slate-200 font-semibold">git commit</span> hari ini!
+            </p>
+
+            <!-- AREA API INTERAKTIF DI TENGAH -->
+            <div id="flame-container" class="flame-wrapper my-2" role="button" tabindex="0" aria-label="Tekan api untuk menambah streak">
+                <div class="flame-aura"></div>
+                
+                <!-- Custom SVG Flame Berlapis -->
+                <svg class="flame-svg" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Lapisan Luar Api -->
+                    <path class="flame-outer-path" d="M100,15 C100,15 168,85 168,148 C168,192 138,225 100,225 C62,225 32,192 32,148 C32,115 52,85 65,68 C62,92 75,102 75,102 C68,65 100,15 100,15 Z" />
+                    <!-- Lapisan Tengah Api -->
+                    <path class="flame-mid-path" d="M100,55 C100,55 148,108 148,155 C148,188 126,214 100,214 C74,214 52,188 52,155 C52,128 68,105 78,92 C76,110 86,118 86,118 C80,90 100,55 100,55 Z" />
+                    <!-- Inti Api Dalam -->
+                    <path class="flame-inner-path" d="M100,105 C100,105 128,138 128,168 C128,190 115,204 100,204 C85,204 72,190 72,168 C72,148 85,130 92,122 C90,134 96,139 96,139 C92,122 100,105 100,105 Z" />
+                </svg>
+            </div>
+
+            <!-- Counter Streak Utama (e.g., 0 / 365 HARI) -->
+            <div class="mt-4 mb-2">
+                <div class="flex items-baseline justify-center space-x-2">
+                    <span id="streak-count" class="text-5xl sm:text-6xl font-extrabold tracking-tight text-white transition-all duration-200">0</span>
+                    <span class="text-xl sm:text-2xl font-bold text-slate-500">/ <span id="target-days">365</span></span>
+                </div>
+                <div class="text-xs sm:text-sm font-semibold tracking-widest text-slate-400 uppercase mt-1">
+                    HARI STREAK AKTIF
+                </div>
+            </div>
+
+            <!-- Progress Bar dengan Batas -->
+            <div class="w-full mt-5">
+                <div class="flex justify-between text-xs text-slate-400 mb-1.5 font-semibold">
+                    <span id="progress-percent">0.0% Selesai</span>
+                    <span id="next-tier-info">Next Tier: 30 Hari (Emerald)</span>
+                </div>
+                <div class="w-full h-3.5 bg-slate-800/90 rounded-full overflow-hidden p-0.5 border border-slate-700/80">
+                    <div id="progress-bar" class="h-full rounded-full transition-all duration-500 ease-out"
+                         style="width: 0%; background: linear-gradient(90deg, var(--flame-outer), var(--flame-inner));">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Indikator Sesi / Warna Api (Tier Legend) -->
+            <div class="w-full mt-6 pt-5 border-t border-slate-800/80">
+                <div class="text-[11px] text-slate-400 uppercase tracking-wider mb-3 font-semibold text-left">
+                    // Evolusi Warna Api (Klik untuk Simulasi Tier):
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                    <button onclick="setStreakDemo(1)" class="tier-btn flex flex-col items-center p-2 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-orange-500/60 transition">
+                        <span class="w-3 h-3 rounded-full bg-orange-500 mb-1 shadow-[0_0_8px_#f97316]"></span>
+                        <span class="font-bold text-slate-200">0-29</span>
+                        <span class="text-[10px] text-slate-400">Oranye</span>
+                    </button>
+                    <button onclick="setStreakDemo(30)" class="tier-btn flex flex-col items-center p-2 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-emerald-500/60 transition">
+                        <span class="w-3 h-3 rounded-full bg-emerald-400 mb-1 shadow-[0_0_8px_#34d399]"></span>
+                        <span class="font-bold text-slate-200">30-99</span>
+                        <span class="text-[10px] text-slate-400">Emerald</span>
+                    </button>
+                    <button onclick="setStreakDemo(100)" class="tier-btn flex flex-col items-center p-2 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-sky-400/60 transition">
+                        <span class="w-3 h-3 rounded-full bg-sky-400 mb-1 shadow-[0_0_8px_#38bdf8]"></span>
+                        <span class="font-bold text-slate-200">100-199</span>
+                        <span class="text-[10px] text-slate-400">Biru Cyber</span>
+                    </button>
+                    <button onclick="setStreakDemo(200)" class="tier-btn flex flex-col items-center p-2 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-purple-400/60 transition">
+                        <span class="w-3 h-3 rounded-full bg-purple-500 mb-1 shadow-[0_0_8px_#a855f7]"></span>
+                        <span class="font-bold text-slate-200">200-299</span>
+                        <span class="text-[10px] text-slate-400">Plasma Ungu</span>
+                    </button>
+                    <button onclick="setStreakDemo(300)" class="tier-btn col-span-2 sm:col-span-1 flex flex-col items-center p-2 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-rose-400/60 transition">
+                        <span class="w-3 h-3 rounded-full bg-rose-500 mb-1 shadow-[0_0_8px_#f43f5e]"></span>
+                        <span class="font-bold text-slate-200">300-365</span>
+                        <span class="text-[10px] text-slate-400">Crimson God</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Kontrol Terminal Bawah -->
+            <div class="w-full mt-6 flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-slate-800/80 text-xs">
+                <div id="terminal-log" class="text-emerald-400 font-mono truncate max-w-[60%] text-left">
+                    > ready_to_commit...
+                </div>
+                <div class="flex space-x-2">
+                    <button id="btn-set-target" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition font-semibold">
+                        Ubah Batas
+                    </button>
+                    <button id="btn-reset" class="px-3 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/60 transition font-semibold">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modal Kustom (Pengganti alert/prompt agar modern & aman) -->
+    <div id="custom-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="terminal-card w-full max-w-sm rounded-xl p-6 border border-slate-700">
+            <h3 id="modal-title" class="text-base font-bold text-white mb-2">Konfigurasi Batas Streak</h3>
+            <p id="modal-desc" class="text-xs text-slate-400 mb-4">Masukkan target hari maksimal (contoh: 365 hari).</p>
+            <input type="number" id="modal-input" min="1" max="9999" value="365"
+                   class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-sky-500 mb-4">
+            <div class="flex justify-end space-x-2 text-xs">
+                <button id="modal-cancel" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold">Batal</button>
+                <button id="modal-confirm" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 1. BACKGROUND ANIMASI CODING / MATRIX RAIN
+         */
+        const canvas = document.getElementById('code-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const codeSnippets = [
+            '0', '1', '{ }', '</>', '&&', '||', '=>', 'git', 'push',
+            'const', 'let', 'for', 'if', '0x1F', 'sudo', 'npm', '++'
+        ];
+        const fontSize = 14;
+        let columns = Math.floor(canvas.width / 28);
+        let drops = Array(columns).fill(1);
+
+        function drawCodeBackground() {
+            ctx.fillStyle = 'rgba(9, 13, 22, 0.14)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Warna teks kode mengikuti warna aksen tier api saat ini
+            const currentAccent = getComputedStyle(document.documentElement).getPropertyValue('--accent-color').trim();
+            ctx.fillStyle = currentAccent || '#38bdf8';
+            ctx.font = `${fontSize}px "JetBrains Mono", monospace`;
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = codeSnippets[Math.floor(Math.random() * codeSnippets.length)];
+                ctx.fillText(text, i * 28, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        setInterval(drawCodeBackground, 55);
+
+        /**
+         * 2. STATE & KONFIGURASI TIER WARNA API
+         */
+        let streakCount = parseInt(localStorage.getItem('devStreakCount')) || 0;
+        let targetDays = parseInt(localStorage.getItem('devStreakTarget')) || 365;
+        let soundEnabled = true;
+
+        // Daftar sesi warna api berdasarkan jumlah hari
+        const flameTiers = [
+            {
+                min: 0,
+                max: 29,
+                name: 'TIER 01 // SPARK IGNITION',
+                nextLabel: 'Next Tier: 30 Hari (Emerald)',
+                nextTarget: 30,
+                outer: '#ea580c',   // Oranye tua
+                mid: '#f97316',     // Oranye terang
+                inner: '#fde047',   // Kuning inti
+                glow: 'rgba(249, 115, 22, 0.55)',
+                accent: '#f97316'
+            },
+            {
+                min: 30,
+                max: 99,
+                name: 'TIER 02 // EMERALD MATRIX',
+                nextLabel: 'Next Tier: 100 Hari (Biru Cyber)',
+                nextTarget: 100,
+                outer: '#059669',   // Hijau emerald tua
+                mid: '#10b981',     // Hijau emerald
+                inner: '#a7f3d0',   // Mint terang
+                glow: 'rgba(16, 185, 129, 0.55)',
+                accent: '#34d399'
+            },
+            {
+                min: 100,
+                max: 199,
+                name: 'TIER 03 // CYBER BLUE FLAME',
+                nextLabel: 'Next Tier: 200 Hari (Plasma Ungu)',
+                nextTarget: 200,
+                outer: '#0284c7',   // Biru dalam
+                mid: '#38bdf8',     // Biru neon
+                inner: '#e0f2fe',   // Putih kebiruan
+                glow: 'rgba(56, 189, 248, 0.65)',
+                accent: '#38bdf8'
+            },
+            {
+                min: 200,
+                max: 299,
+                name: 'TIER 04 // OVERCLOCK PLASMA',
+                nextLabel: 'Next Tier: 300 Hari (Crimson God)',
+                nextTarget: 300,
+                outer: '#7e22ce',   // Ungu gelap
+                mid: '#a855f7',     // Ungu neon
+                inner: '#f3e8ff',   // Putih keunguan
+                glow: 'rgba(168, 85, 247, 0.65)',
+                accent: '#c084fc'
+            },
+            {
+                min: 300,
+                max: 999999,
+                name: 'TIER 05 // CRIMSON KERNEL GOD',
+                nextLabel: 'MAX TIER ACHIEVED // LEGENDARY',
+                nextTarget: 365,
+                outer: '#be123c',   // Merah crimson
+                mid: '#f43f5e',     // Rose terang
+                inner: '#ffe4e6',   // Inti putih merah muda
+                glow: 'rgba(244, 63, 94, 0.7)',
+                accent: '#fb7185'
+            }
+        ];
+
+        const commitMessages = [
+            'git commit -m "keep grinding"',
+            'streak++ // level up!',
+            'compiling discipline...',
+            '0 bugs, 100% focus!',
+            'sudo apt-get install consistency',
+            'deploying daily progress...'
+        ];
+
+        // Elemen DOM
+        const flameContainer = document.getElementById('flame-container');
+        const streakCountEl = document.getElementById('streak-count');
+        const targetDaysEl = document.getElementById('target-days');
+        const progressBarEl = document.getElementById('progress-bar');
+        const progressPercentEl = document.getElementById('progress-percent');
+        const nextTierInfoEl = document.getElementById('next-tier-info');
+        const tierBadgeEl = document.getElementById('tier-badge');
+        const terminalLogEl = document.getElementById('terminal-log');
+
+        /**
+         * 3. EFEK SUARA SINTETIS (TONE.JS)
+         */
+        let synth = null;
+        function playIgniteSound(streak) {
+            if (!soundEnabled) return;
+            try {
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.3 }
+                    }).toDestination();
+                    synth.volume.value = -10;
+                }
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                // Nada naik sedikit setiap kelipatan tertentu agar terasa progresif
+                const notes = ['C4', 'E4', 'G4', 'B4', 'C5', 'E5'];
+                const note = notes[streak % notes.length];
+                synth.triggerAttackRelease(note, '16n');
+            } catch (e) {
+                // Abaikan jika audio diblokir browser
+            }
+        }
+
+        /**
+         * 4. UPDATE TAMPILAN & WARNA API BERDASARKAN STREAK
+         */
+        function updateUI() {
+            streakCountEl.textContent = streakCount;
+            targetDaysEl.textContent = targetDays;
+
+            // Hitung persentase progres
+            const rawPercent = Math.min((streakCount / targetDays) * 100, 100);
+            progressBarEl.style.width = `${rawPercent}%`;
+            progressPercentEl.textContent = `${rawPercent.toFixed(1)}% Selesai`;
+
+            // Cari Tier warna yang sesuai
+            const currentTier = flameTiers.find(t => streakCount >= t.min && streakCount <= t.max) || flameTiers[0];
+
+            // Terapkan CSS Variables untuk mengubah warna api secara mulus
+            const root = document.documentElement;
+            root.style.setProperty('--flame-outer', currentTier.outer);
+            root.style.setProperty('--flame-mid', currentTier.mid);
+            root.style.setProperty('--flame-inner', currentTier.inner);
+            root.style.setProperty('--flame-glow', currentTier.glow);
+            root.style.setProperty('--accent-color', currentTier.accent);
+
+            // Update Badge Tier & Info Next Tier
+            tierBadgeEl.textContent = currentTier.name;
+            tierBadgeEl.style.borderColor = currentTier.accent;
+            tierBadgeEl.style.color = currentTier.accent;
+            tierBadgeEl.style.backgroundColor = `${currentTier.accent}1A`;
+
+            nextTierInfoEl.textContent = currentTier.nextLabel;
+
+            // Simpan ke localStorage
+            localStorage.setItem('devStreakCount', streakCount);
+            localStorage.setItem('devStreakTarget', targetDays);
+        }
+
+        /**
+         * 5. EFEK PARTIKEL, SHOCKWAVE & TEKS MELAYANG SAAT API DITEKAN
+         */
+        function triggerFlameEffects() {
+            // 1. Efek Squish / Membal pada Api
+            flameContainer.classList.remove('flame-clicked');
+            void flameContainer.offsetWidth; // Trigger reflow
+            flameContainer.classList.add('flame-clicked');
+            setTimeout(() => flameContainer.classList.remove('flame-clicked'), 150);
+
+            // 2. Gelombang Kejut (Shockwave)
+            const wave = document.createElement('div');
+            wave.className = 'shockwave';
+            flameContainer.appendChild(wave);
+            setTimeout(() => wave.remove(), 650);
+
+            // 3. Teks Melayang (+1 DAY!)
+            const floatTxt = document.createElement('div');
+            floatTxt.className = 'floating-text';
+            floatTxt.textContent = '+1 DAY 🔥';
+            floatTxt.style.left = `${50 + (Math.random() * 40 - 20)}%`;
+            floatTxt.style.top = '20%';
+            flameContainer.appendChild(floatTxt);
+            setTimeout(() => floatTxt.remove(), 900);
+
+            // 4. Ledakan Percikan Api (Sparks)
+            const sparkCount = 14;
+            for (let i = 0; i < sparkCount; i++) {
+                const spark = document.createElement('div');
+                spark.className = 'spark';
+                const size = Math.random() * 6 + 3;
+                spark.style.width = `${size}px`;
+                spark.style.height = `${size}px`;
+                spark.style.left = '50%';
+                spark.style.top = '55%';
+
+                const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() * 0.4);
+                const distance = 65 + Math.random() * 65;
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance - 25; // Cenderung naik ke atas
+
+                spark.animate([
+                    { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+                    { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(0)`, opacity: 0 }
+                ], {
+                    duration: 500 + Math.random() * 300,
+                    easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
+                });
+
+                flameContainer.appendChild(spark);
+                setTimeout(() => spark.remove(), 800);
+            }
+
+            // 5. Animasi Pop pada Angka Counter
+            streakCountEl.style.transform = 'scale(1.18)';
+            streakCountEl.style.color = 'var(--flame-inner)';
+            setTimeout(() => {
+                streakCountEl.style.transform = 'scale(1)';
+                streakCountEl.style.color = '#ffffff';
+            }, 180);
+        }
+
+        /**
+         * 6. EVENT LISTENERS INTERAKSI
+         */
+        function handleFlameClick() {
+            if (streakCount < targetDays) {
+                streakCount++;
+            } else {
+                // Jika sudah mencapai batas, tetap bisa diklik untuk efek visual
+                streakCount++;
+            }
+
+            triggerFlameEffects();
+            playIgniteSound(streakCount);
+            updateUI();
+
+            // Update log terminal
+            const randomLog = commitMessages[Math.floor(Math.random() * commitMessages.length)];
+            terminalLogEl.textContent = `> [${streakCount}/${targetDays}] ${randomLog}`;
+        }
+
+        flameContainer.addEventListener('click', handleFlameClick);
+        flameContainer.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleFlameClick();
+            }
+        });
+
+        // Fungsi Simulasi Cepat untuk Melihat Perubahan Warna Api
+        window.setStreakDemo = function(days) {
+            streakCount = days;
+            triggerFlameEffects();
+            playIgniteSound(streakCount);
+            updateUI();
+            terminalLogEl.textContent = `> simulated_streak_set_to(${days})`;
+        };
+
+        // Toggle Suara
+        const soundToggleBtn = document.getElementById('sound-toggle');
+        soundToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundToggleBtn.textContent = soundEnabled ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+        });
+
+        // Reset Streak
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            streakCount = 0;
+            updateUI();
+            terminalLogEl.textContent = '> streak_reset_to_0 // fresh_start';
+        });
+
+        // Modal Pengaturan Batas Hari (e.g., 365, 100, 30)
+        const modal = document.getElementById('custom-modal');
+        const modalInput = document.getElementById('modal-input');
+        
+        document.getElementById('btn-set-target').addEventListener('click', () => {
+            modalInput.value = targetDays;
+            modal.classList.remove('hidden');
+            modalInput.focus();
+        });
+
+        document.getElementById('modal-cancel').addEventListener('click', () => {
+            modal.classList.add('hidden');
+        });
+
+        document.getElementById('modal-confirm').addEventListener('click', () => {
+            const newTarget = parseInt(modalInput.value);
+            if (newTarget && newTarget > 0) {
+                targetDays = newTarget;
+                updateUI();
+                terminalLogEl.textContent = `> target_updated_to(${targetDays}_days)`;
+            }
+            modal.classList.add('hidden');
+        });
+
+        // Inisialisasi awal saat halaman dibuka
+        updateUI();
+    </script>
+</body>
+</html>
