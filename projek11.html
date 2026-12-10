@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeChat - Pesan Instan Berbasis Kode</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111b21;
+            color: #e9edef;
+            overflow: hidden;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+        /* WhatsApp Doodle Pattern Background */
+        .chat-bg {
+            background-color: #0b141a;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+            background-size: 24px 24px;
+        }
+        /* Message Bubble Tails */
+        .bubble-out {
+            background-color: #005c4b;
+            border-radius: 12px 0px 12px 12px;
+        }
+        .bubble-in {
+            background-color: #202c33;
+            border-radius: 0px 12px 12px 12px;
+        }
+        /* Pulse animation for recording & calling */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+        .pulse-ring::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            background-color: inherit;
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+            z-index: -1;
+        }
+        /* Audio waveform animation */
+        .wave-bar {
+            animation: wave 1s ease-in-out infinite;
+        }
+        @keyframes wave {
+            0%, 100% { height: 6px; }
+            50% { height: 18px; }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex items-center justify-center antialiased select-none">
+
+    <!-- Main Container -->
+    <div id="app" class="w-full h-full max-w-[1600px] bg-[#111b21] flex overflow-hidden shadow-2xl relative">
+
+        <!-- ==================== LEFT SIDEBAR ==================== -->
+        <aside id="sidebar" class="w-full md:w-[380px] lg:w-[420px] h-full bg-[#111b21] border-r border-[#222d34] flex flex-col z-20 transition-transform duration-300">
+            
+            <!-- Sidebar Header -->
+            <header class="h-16 bg-[#202c33] px-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="openProfileDrawer()">
+                    <img id="my-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=User88291&backgroundColor=00a884" alt="Profil" class="w-10 h-10 rounded-full object-cover border border-[#00a884]">
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="my-code-display" class="font-semibold text-sm text-[#e9edef]">User88291</span>
+                            <span class="text-[10px] bg-[#00a884]/20 text-[#00a884] px-1.5 py-0.5 rounded font-mono">SAYA</span>
+                        </div>
+                        <p id="my-bio-preview" class="text-xs text-[#8696a0] truncate max-w-[160px]">Ada untuk mengobrol!</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1 text-[#aebac1]">
+                    <button onclick="switchTab('status')" title="Status" class="p-2.5 rounded-full hover:bg-[#374248] transition relative">
+                        <i data-lucide="circle-dashed" class="w-5 h-5"></i>
+                        <span id="status-dot" class="w-2 h-2 bg-[#00a884] rounded-full absolute top-2 right-2"></span>
+                    </button>
+                    <button onclick="openAddContactModal()" title="Tambah Kontak Kode" class="p-2.5 rounded-full hover:bg-[#374248] transition">
+                        <i data-lucide="user-plus" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="openProfileDrawer()" title="Pengaturan Profil" class="p-2.5 rounded-full hover:bg-[#374248] transition">
+                        <i data-lucide="settings" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Navigation Tabs (Chat vs Status) -->
+            <div class="flex border-b border-[#222d34] bg-[#111b21] text-xs font-semibold">
+                <button id="tab-chats" onclick="switchTab('chats')" class="flex-1 py-3 text-[#00a884] border-b-2 border-[#00a884] flex items-center justify-center gap-2 transition">
+                    <i data-lucide="message-square" class="w-4 h-4"></i> OBROLAN
+                </button>
+                <button id="tab-status" onclick="switchTab('status')" class="flex-1 py-3 text-[#8696a0] hover:text-[#e9edef] flex items-center justify-center gap-2 transition">
+                    <i data-lucide="disc" class="w-4 h-4"></i> STATUS
+                </button>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="p-2.5 bg-[#111b21] border-b border-[#222d34]">
+                <div class="bg-[#202c33] rounded-lg flex items-center px-3 py-1.5 gap-3">
+                    <i data-lucide="search" class="w-4 h-4 text-[#8696a0]"></i>
+                    <input id="search-input" type="text" oninput="renderContactList()" placeholder="Cari kode atau nama kontak..." class="bg-transparent text-sm text-[#e9edef] placeholder-[#8696a0] w-full focus:outline-none">
+                </div>
+            </div>
+
+            <!-- TAB CONTENT 1: CONTACT / CHAT LIST -->
+            <div id="view-chats" class="flex-1 overflow-y-auto divide-y divide-[#222d34]/60">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- TAB CONTENT 2: STATUS LIST -->
+            <div id="view-status" class="hidden flex-1 overflow-y-auto p-4 space-y-5">
+                <!-- My Status -->
+                <div class="flex items-center justify-between bg-[#202c33]/60 p-3 rounded-xl border border-[#2a3942]">
+                    <div class="flex items-center gap-3 cursor-pointer" onclick="viewStatus('me')">
+                        <div class="relative">
+                            <img id="status-my-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=User88291&backgroundColor=00a884" class="w-12 h-12 rounded-full object-cover p-0.5 border-2 border-[#00a884]">
+                            <button onclick="event.stopPropagation(); openCreateStatusModal()" class="absolute -bottom-1 -right-1 bg-[#00a884] text-[#111b21] rounded-full p-1 shadow-md hover:scale-110 transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[3]"></i>
+                            </button>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-sm text-[#e9edef]">Status Saya</h4>
+                            <p id="my-status-subtext" class="text-xs text-[#8696a0]">Ketuk untuk menambah pembaruan</p>
+                        </div>
+                    </div>
+                    <button onclick="openCreateStatusModal()" class="bg-[#00a884] hover:bg-[#008f72] text-[#111b21] text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                        Buat Status
+                    </button>
+                </div>
+
+                <div>
+                    <h5 class="text-xs font-semibold text-[#00a884] uppercase tracking-wider mb-3 px-1">Pembaruan Terbaru</h5>
+                    <div id="contact-status-list" class="space-y-2">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== PROFILE & SETTINGS DRAWER (OVER SIDEBAR) ==================== -->
+            <div id="profile-drawer" class="absolute inset-0 bg-[#111b21] z-30 transform -translate-x-full transition-transform duration-300 flex flex-col">
+                <header class="h-16 bg-[#202c33] px-4 flex items-center gap-4 shrink-0">
+                    <button onclick="closeProfileDrawer()" class="p-2 rounded-full hover:bg-[#374248] text-[#e9edef]">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <h2 class="font-semibold text-base">Profil & Kode Saya</h2>
+                </header>
+
+                <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                    <!-- Avatar Picker -->
+                    <div class="flex flex-col items-center gap-3">
+                        <div class="relative group">
+                            <img id="drawer-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=User88291&backgroundColor=00a884" class="w-28 h-28 rounded-full object-cover border-4 border-[#202c33] shadow-lg">
+                            <label for="upload-avatar-input" class="absolute inset-0 bg-black/60 rounded-full flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition">
+                                <i data-lucide="camera" class="w-6 h-6 text-white mb-1"></i>
+                                <span class="text-[10px] text-white font-medium">UBAH FOTO</span>
+                            </label>
+                            <input type="file" id="upload-avatar-input" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)">
+                        </div>
+                        <button onclick="randomizeAvatar()" class="text-xs text-[#00a884] hover:underline flex items-center gap-1">
+                            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Acak Avatar Karakter
+                        </button>
+                    </div>
+
+                    <!-- Custom User Code -->
+                    <div class="bg-[#202c33] p-4 rounded-xl space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-medium text-[#00a884]">KODE PENGGUNA UNIK (ID)</label>
+                            <button onclick="generateRandomUserCode()" class="text-xs text-[#8696a0] hover:text-white flex items-center gap-1">
+                                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Acak Kode
+                            </button>
+                        </div>
+                        <div class="flex gap-2">
+                            <input id="input-my-code" type="text" maxlength="20" class="w-full bg-[#111b21] border border-[#2a3942] rounded-lg px-3 py-2 text-sm font-mono text-[#e9edef] focus:border-[#00a884] focus:outline-none" value="User88291">
+                            <button onclick="copyMyCode()" title="Salin Kode" class="bg-[#2a3942] hover:bg-[#374248] px-3 rounded-lg text-[#e9edef] transition">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-[#8696a0]">Bagikan kode ini agar teman dapat menambahkan Anda. Anda bebas mengkustomisasi kode ini.</p>
+                    </div>
+
+                    <!-- Bio -->
+                    <div class="bg-[#202c33] p-4 rounded-xl space-y-2">
+                        <label class="text-xs font-medium text-[#00a884]">INFO / BIO</label>
+                        <textarea id="input-my-bio" rows="2" maxlength="100" class="w-full bg-[#111b21] border border-[#2a3942] rounded-lg px-3 py-2 text-sm text-[#e9edef] focus:border-[#00a884] focus:outline-none resize-none">Ada untuk mengobrol!</textarea>
+                    </div>
+
+                    <button onclick="saveProfile()" class="w-full bg-[#00a884] hover:bg-[#008f72] text-[#111b21] font-semibold py-2.5 rounded-xl shadow-lg transition">
+                        Simpan Perubahan Profil
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ==================== RIGHT MAIN CHAT AREA ==================== -->
+        <main id="chat-area" class="hidden md:flex flex-1 h-full flex-col bg-[#0b141a] relative">
+            
+            <!-- Empty State (When no chat selected on desktop) -->
+            <div id="empty-chat-state" class="flex-1 flex flex-col items-center justify-center p-8 text-center bg-[#222e35] border-b-4 border-[#00a884]">
+                <div class="w-20 h-20 rounded-full bg-[#00a884]/10 flex items-center justify-center mb-5 text-[#00a884]">
+                    <i data-lucide="shield-check" class="w-10 h-10"></i>
+                </div>
+                <h1 class="text-2xl font-light text-[#e9edef] mb-2">CodeChat Web</h1>
+                <p class="text-sm text-[#8696a0] max-w-md leading-relaxed">
+                    Kirim dan terima pesan secara instan menggunakan identitas kode unik seperti <span class="font-mono text-[#00a884]">User12456</span>. Pilih kontak di sebelah kiri atau tambahkan kode baru untuk memulai.
+                </p>
+            </div>
+
+            <!-- Active Chat Container -->
+            <div id="active-chat-container" class="hidden flex-1 flex flex-col h-full">
+                
+                <!-- Chat Header -->
+                <header class="h-16 bg-[#202c33] px-4 flex items-center justify-between shrink-0 border-b border-[#222d34] z-10">
+                    <div class="flex items-center gap-3">
+                        <button onclick="backToSidebar()" class="md:hidden p-1.5 -ml-2 rounded-full hover:bg-[#374248] text-[#aebac1]">
+                            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                        </button>
+                        <img id="chat-header-avatar" src="" alt="" class="w-10 h-10 rounded-full object-cover cursor-pointer" onclick="openContactInfoModal()">
+                        <div class="cursor-pointer" onclick="openContactInfoModal()">
+                            <div class="flex items-center gap-2">
+                                <h3 id="chat-header-name" class="font-semibold text-sm text-[#e9edef]">User12456</h3>
+                                <span id="chat-header-code-badge" class="text-[11px] font-mono bg-[#111b21] text-[#8696a0] px-1.5 py-0.5 rounded">User12456</span>
+                            </div>
+                            <p id="chat-header-status" class="text-xs text-[#00a884]">online</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1 sm:gap-2 text-[#aebac1]">
+                        <button onclick="startCall('video')" title="Panggilan Video" class="p-2.5 rounded-full hover:bg-[#374248] transition">
+                            <i data-lucide="video" class="w-5 h-5"></i>
+                        </button>
+                        <button onclick="startCall('voice')" title="Panggilan Suara" class="p-2.5 rounded-full hover:bg-[#374248] transition">
+                            <i data-lucide="phone" class="w-5 h-5"></i>
+                        </button>
+                        <button onclick="openContactInfoModal()" title="Info & Ubah Nama Kontak" class="p-2.5 rounded-full hover:bg-[#374248] transition">
+                            <i data-lucide="more-vertical" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Messages Feed -->
+                <div id="messages-feed" class="flex-1 overflow-y-auto p-4 sm:px-8 space-y-3 chat-bg">
+                    <!-- Messages injected here -->
+                </div>
+
+                <!-- Sticker Drawer (Collapsible) -->
+                <div id="sticker-drawer" class="hidden bg-[#202c33] border-t border-[#2a3942] p-3 h-48 overflow-y-auto">
+                    <div class="flex items-center justify-between mb-2 px-1">
+                        <span class="text-xs font-semibold text-[#8696a0]">STIKER EKSPRESI</span>
+                        <button onclick="toggleStickerDrawer()" class="text-[#8696a0] hover:text-white">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="sticker-grid" class="grid grid-cols-5 sm:grid-cols-8 gap-2">
+                        <!-- Stickers populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Attachment Menu (Floating) -->
+                <div id="attachment-menu" class="hidden absolute bottom-16 left-4 bg-[#233138] border border-[#2a3942] rounded-2xl p-2 shadow-2xl z-20 flex flex-col gap-1 min-w-[180px]">
+                    <label class="flex items-center gap-3 px-3 py-2.5 hover:bg-[#111b21] rounded-xl cursor-pointer transition">
+                        <div class="w-8 h-8 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center">
+                            <i data-lucide="image" class="w-4 h-4"></i>
+                        </div>
+                        <span class="text-sm text-[#e9edef]">Kirim Foto</span>
+                        <input type="file" accept="image/*" class="hidden" onchange="handleSendFile(event, 'image')">
+                    </label>
+                    <label class="flex items-center gap-3 px-3 py-2.5 hover:bg-[#111b21] rounded-xl cursor-pointer transition">
+                        <div class="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center">
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                        </div>
+                        <span class="text-sm text-[#e9edef]">Kirim Dokumen</span>
+                        <input type="file" accept=".pdf,.doc,.docx,.txt,.zip,.xls,.xlsx" class="hidden" onchange="handleSendFile(event, 'document')">
+                    </label>
+                </div>
+
+                <!-- Chat Input Bar -->
+                <footer class="min-h-[64px] bg-[#202c33] px-3 py-2 flex items-center gap-2 shrink-0">
+                    <!-- Normal Input Mode -->
+                    <div id="normal-input-controls" class="flex-1 flex items-center gap-2">
+                        <button onclick="toggleStickerDrawer()" title="Stiker" class="p-2 rounded-full text-[#8696a0] hover:text-[#e9edef] hover:bg-[#374248] transition">
+                            <i data-lucide="smile" class="w-6 h-6"></i>
+                        </button>
+                        <button onclick="toggleAttachmentMenu()" title="Lampirkan Foto / Dokumen" class="p-2 rounded-full text-[#8696a0] hover:text-[#e9edef] hover:bg-[#374248] transition">
+                            <i data-lucide="paperclip" class="w-5 h-5"></i>
+                        </button>
+                        
+                        <input id="message-input" type="text" onkeydown="if(event.key==='Enter') sendTextMessage()" oninput="toggleMicSendButton()" placeholder="Ketik pesan..." class="flex-1 bg-[#2a3942] text-sm text-[#e9edef] placeholder-[#8696a0] rounded-xl px-4 py-2.5 focus:outline-none">
+
+                        <button id="btn-mic" onclick="startVoiceRecording()" title="Rekam Pesan Suara (VN)" class="p-2.5 rounded-full bg-[#00a884] hover:bg-[#008f72] text-[#111b21] transition">
+                            <i data-lucide="mic" class="w-5 h-5"></i>
+                        </button>
+                        <button id="btn-send" onclick="sendTextMessage()" title="Kirim Pesan" class="hidden p-2.5 rounded-full bg-[#00a884] hover:bg-[#008f72] text-[#111b21] transition">
+                            <i data-lucide="send" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Voice Recording Mode -->
+                    <div id="recording-controls" class="hidden flex-1 flex items-center justify-between bg-[#2a3942] rounded-xl px-4 py-2">
+                        <div class="flex items-center gap-3">
+                            <span class="w-3 h-3 rounded-full bg-red-500 animate-ping"></span>
+                            <span id="recording-timer" class="text-sm font-mono text-red-400 font-semibold">00:00</span>
+                            <span class="text-xs text-[#8696a0] hidden sm:inline">Merekam pesan suara...</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="cancelVoiceRecording()" class="px-3 py-1 text-xs font-medium text-red-400 hover:bg-red-500/10 rounded-lg transition">
+                                Batal
+                            </button>
+                            <button onclick="sendVoiceRecording()" class="px-3 py-1.5 bg-[#00a884] hover:bg-[#008f72] text-[#111b21] text-xs font-semibold rounded-lg flex items-center gap-1 transition">
+                                <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim VN
+                            </button>
+                        </div>
+                    </div>
+                </footer>
+            </div>
+        </main>
+
+        <!-- ==================== MODALS & OVERLAYS ==================== -->
+
+        <!-- 1. Add Contact Modal -->
+        <div id="modal-add-contact" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-[#202c33] border border-[#2a3942] rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-[#e9edef]">Tambah Kontak Kode</h3>
+                    <button onclick="closeModal('modal-add-contact')" class="text-[#8696a0] hover:text-white">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-[#00a884] mb-1">KODE PENGGUNA (Wajib)</label>
+                        <div class="flex gap-2">
+                            <input id="new-contact-code" type="text" placeholder="Contoh: User99210" class="flex-1 bg-[#111b21] border border-[#2a3942] rounded-xl px-3 py-2.5 text-sm font-mono text-[#e9edef] focus:border-[#00a884] focus:outline-none">
+                            <button onclick="fillRandomCodeForNewContact()" class="bg-[#2a3942] hover:bg-[#374248] px-3 rounded-xl text-xs text-[#e9edef]">Acak</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-[#8696a0] mb-1">NAMA PANGGILAN KUSTOM (Opsional)</label>
+                        <input id="new-contact-alias" type="text" placeholder="Biarkan kosong untuk memakai kode asli" class="w-full bg-[#111b21] border border-[#2a3942] rounded-xl px-3 py-2.5 text-sm text-[#e9edef] focus:border-[#00a884] focus:outline-none">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="closeModal('modal-add-contact')" class="px-4 py-2 rounded-xl text-sm text-[#8696a0] hover:bg-[#2a3942]">Batal</button>
+                    <button onclick="addNewContact()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-[#00a884] hover:bg-[#008f72] text-[#111b21]">Simpan Kontak</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Contact Info & Custom Alias Modal -->
+        <div id="modal-contact-info" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-[#202c33] border border-[#2a3942] rounded-2xl w-full max-w-md p-6 space-y-5 shadow-2xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base font-semibold text-[#e9edef]">Info Kontak</h3>
+                    <button onclick="closeModal('modal-contact-info')" class="text-[#8696a0] hover:text-white">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="flex flex-col items-center text-center">
+                    <img id="info-avatar" src="" class="w-24 h-24 rounded-full object-cover border-2 border-[#00a884] mb-3">
+                    <span id="info-code" class="font-mono text-xs bg-[#111b21] text-[#00a884] px-2.5 py-1 rounded-full mb-1">User12456</span>
+                    <p id="info-bio" class="text-sm text-[#8696a0] italic mt-1">"Sedang sibuk coding..."</p>
+                </div>
+                <div class="bg-[#111b21] p-4 rounded-xl space-y-2">
+                    <label class="block text-xs font-medium text-[#00a884]">KUSTOMISASI NAMA KONTAK INI</label>
+                    <input id="edit-contact-alias" type="text" placeholder="Masukkan nama khusus..." class="w-full bg-[#202c33] border border-[#2a3942] rounded-lg px-3 py-2 text-sm text-[#e9edef] focus:border-[#00a884] focus:outline-none">
+                </div>
+                <div class="flex justify-between items-center pt-1">
+                    <button onclick="deleteCurrentContact()" class="text-xs text-red-400 hover:underline flex items-center gap-1">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i> Hapus Kontak
+                    </button>
+                    <button onclick="saveContactAlias()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-[#00a884] hover:bg-[#008f72] text-[#111b21]">
+                        Simpan Nama
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Create Status Modal -->
+        <div id="modal-create-status" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-[#202c33] border border-[#2a3942] rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+                <div class="p-4 flex items-center justify-between border-b border-[#2a3942]">
+                    <h3 class="font-semibold text-sm">Buat Pembaruan Status</h3>
+                    <button onclick="closeModal('modal-create-status')" class="text-[#8696a0] hover:text-white">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div id="status-preview-box" class="h-64 bg-emerald-700 flex flex-col items-center justify-center p-6 text-center relative transition-colors">
+                    <img id="status-image-preview" src="" class="hidden absolute inset-0 w-full h-full object-cover">
+                    <textarea id="status-text-input" rows="3" placeholder="Ketik pembaruan status Anda..." class="relative z-10 w-full bg-transparent text-white placeholder-white/70 text-xl font-semibold text-center focus:outline-none resize-none drop-shadow"></textarea>
+                </div>
+                <div class="p-4 bg-[#111b21] flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <button onclick="cycleStatusColor()" title="Ganti Warna Latar" class="p-2 rounded-full bg-[#202c33] hover:bg-[#2a3942] text-[#e9edef]">
+                            <i data-lucide="palette" class="w-4 h-4"></i>
+                        </button>
+                        <label title="Unggah Foto Status" class="p-2 rounded-full bg-[#202c33] hover:bg-[#2a3942] text-[#e9edef] cursor-pointer">
+                            <i data-lucide="image" class="w-4 h-4"></i>
+                            <input type="file" accept="image/*" class="hidden" onchange="handleStatusImageUpload(event)">
+                        </label>
+                    </div>
+                    <button onclick="publishStatus()" class="px-5 py-2 rounded-xl bg-[#00a884] hover:bg-[#008f72] text-[#111b21] text-sm font-semibold flex items-center gap-1.5">
+                        <i data-lucide="send" class="w-4 h-4"></i> Posting Status
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Status Viewer Overlay -->
+        <div id="overlay-status-viewer" class="hidden fixed inset-0 bg-black z-50 flex flex-col items-center justify-center">
+            <div class="w-full max-w-md h-full sm:h-[85vh] bg-[#111b21] sm:rounded-2xl overflow-hidden flex flex-col relative shadow-2xl">
+                <!-- Progress Bar -->
+                <div class="p-3 bg-gradient-to-b from-black/70 to-transparent absolute top-0 inset-x-0 z-20 space-y-2">
+                    <div class="w-full h-1 bg-white/30 rounded-full overflow-hidden">
+                        <div id="status-progress-bar" class="h-full bg-white w-0 transition-all duration-100 ease-linear"></div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <img id="viewer-avatar" src="" class="w-9 h-9 rounded-full object-cover border border-white">
+                            <div>
+                                <h4 id="viewer-name" class="text-sm font-semibold text-white">User12456</h4>
+                                <p id="viewer-time" class="text-[11px] text-white/70">Baru saja</p>
+                            </div>
+                        </div>
+                        <button onclick="closeStatusViewer()" class="p-1.5 rounded-full bg-black/40 text-white hover:bg-black/70">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+                <!-- Status Content -->
+                <div id="viewer-canvas" class="flex-1 flex items-center justify-center p-8 text-center relative bg-emerald-700">
+                    <img id="viewer-image" src="" class="hidden absolute inset-0 w-full h-full object-cover">
+                    <p id="viewer-text" class="relative z-10 text-2xl font-bold text-white drop-shadow-lg"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Voice / Video Call Screen Overlay -->
+        <div id="overlay-call" class="hidden fixed inset-0 bg-[#0b141a]/95 backdrop-blur-md z-50 flex flex-col items-center justify-between py-12 px-6">
+            <div class="text-center space-y-2 z-10">
+                <span id="call-type-badge" class="text-xs font-mono uppercase tracking-widest text-[#00a884] bg-[#00a884]/10 px-3 py-1 rounded-full">PANGGILAN SUARA</span>
+                <h2 id="call-target-name" class="text-2xl font-bold text-white mt-2">User12456</h2>
+                <p id="call-status-text" class="text-sm text-[#8696a0]">Memanggil...</p>
+            </div>
+
+            <!-- Avatar / Simulated Video Feed -->
+            <div class="relative flex items-center justify-center my-auto">
+                <div id="call-pulse" class="relative w-36 h-36 rounded-full bg-[#00a884]/30 flex items-center justify-center pulse-ring">
+                    <img id="call-target-avatar" src="" class="w-32 h-32 rounded-full object-cover border-4 border-[#00a884] z-10">
+                </div>
+                <!-- Self PIP for Video Call -->
+                <div id="video-pip" class="hidden fixed bottom-28 right-6 w-28 h-40 bg-[#202c33] rounded-2xl border-2 border-[#00a884] shadow-xl flex flex-col items-center justify-center overflow-hidden">
+                    <img id="pip-my-avatar" src="" class="w-12 h-12 rounded-full mb-1">
+                    <span class="text-[10px] text-[#8696a0]">Kamera Anda</span>
+                </div>
+            </div>
+
+            <!-- Call Controls -->
+            <div class="flex items-center gap-5 bg-[#202c33] px-6 py-4 rounded-full shadow-2xl border border-[#2a3942] z-10">
+                <button id="btn-mute-call" onclick="toggleCallMute()" class="p-3.5 rounded-full bg-[#2a3942] hover:bg-[#374248] text-white transition">
+                    <i data-lucide="mic" class="w-6 h-6"></i>
+                </button>
+                <button id="btn-speaker-call" onclick="toggleCallSpeaker()" class="p-3.5 rounded-full bg-[#2a3942] hover:bg-[#374248] text-white transition">
+                    <i data-lucide="volume-2" class="w-6 h-6"></i>
+                </button>
+                <button onclick="endCall()" class="p-4 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-lg transition transform hover:scale-105">
+                    <i data-lucide="phone-off" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 bg-[#202c33] border border-[#00a884] text-[#e9edef] px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium z-[60] flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-[#00a884]"></i>
+            <span id="toast-message">Berhasil disimpan!</span>
+        </div>
+
+    </div>
+
+    <script>
+        // ==================== STATE & INITIAL DATA ====================
+        const myProfile = {
+            code: 'User88291',
+            bio: 'Ada untuk mengobrol!',
+            avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User88291&backgroundColor=00a884',
+            status: {
+                text: 'Halo semuanya! Saya menggunakan CodeChat 🚀',
+                bg: 'bg-emerald-700',
+                image: null,
+                time: 'Hari ini, 10:30'
+            }
+        };
+
+        const contacts = [
+            {
+                id: 'c1',
+                code: 'User12456',
+                alias: 'User12456',
+                bio: 'Fokus berkarya, jangan lupa ngopi ☕',
+                avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User12456&backgroundColor=3b82f6',
+                online: true,
+                unread: 2,
+                status: {
+                    text: 'Lagi ngerjain proyek web baru 💻🔥',
+                    bg: 'bg-indigo-700',
+                    image: null,
+                    time: '25 menit lalu'
+                },
+                messages: [
+                    { id: 'm1', sender: 'them', type: 'text', content: 'Halo! Ini kode kontak baruku: User12456', time: '09:41' },
+                    { id: 'm2', sender: 'me', type: 'text', content: 'Siap! Sudah kusimpan. Kamu bisa ganti nama kontakku juga kan?', time: '09:42' },
+                    { id: 'm3', sender: 'them', type: 'text', content: 'Bisa banget! Coba kirim stiker atau VN buat tes fitur.', time: '09:45' }
+                ]
+            },
+            {
+                id: 'c2',
+                code: 'User77402',
+                alias: 'Rekan Desain (User77402)',
+                bio: 'UI/UX Enthusiast 🎨',
+                avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User77402&backgroundColor=ec4899',
+                online: true,
+                unread: 0,
+                status: {
+                    text: 'Inspirasi malam ini ✨',
+                    bg: 'bg-pink-700',
+                    image: null,
+                    time: '1 jam lalu'
+                },
+                messages: [
+                    { id: 'm1', sender: 'them', type: 'document', fileName: 'Brief_Desain_v2.pdf', fileSize: '1.4 MB', time: 'Kemarin' },
+                    { id: 'm2', sender: 'me', type: 'sticker', content: '🔥', time: 'Kemarin' }
+                ]
+            },
+            {
+                id: 'c3',
+                code: 'User50918',
+                alias: 'User50918',
+                bio: 'Available',
+                avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User50918&backgroundColor=f59e0b',
+                online: false,
+                unread: 0,
+                status: null,
+                messages: [
+                    { id: 'm1', sender: 'them', type: 'voice', duration: '0:08', time: 'Senin' }
+                ]
+            }
+        ];
+
+        const stickers = ['😀', '😂', '🥰', '😎', '🥳', '🤯', '😭', '😡', '👍', '👏', '🙌', '🔥', '🚀', '💯', '❤️', '🎉', '☕', '🍕', '🐱', '🐶', '🤖', '👻', '💎', '⚡'];
+        const statusColors = ['bg-emerald-700', 'bg-blue-700', 'bg-purple-700', 'bg-pink-700', 'bg-amber-700', 'bg-slate-800'];
+        let currentStatusColorIdx = 0;
+        let tempStatusImage = null;
+
+        let activeContactId = null;
+        let recordingInterval = null;
+        let recordingSeconds = 0;
+        let callInterval = null;
+        let callSeconds = 0;
+        let isMuted = false;
+        let statusViewerTimer = null;
+
+        // ==================== INITIALIZATION ====================
+        window.onload = () => {
+            lucide.createIcons();
+            renderContactList();
+            renderStatusList();
+            renderStickerGrid();
+        };
+
+        // ==================== UTILITIES ====================
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2800);
+        }
+
+        function getCurrentTime() {
+            const now = new Date();
+            return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // ==================== NAVIGATION & TABS ====================
+        function switchTab(tab) {
+            const tabChats = document.getElementById('tab-chats');
+            const tabStatus = document.getElementById('tab-status');
+            const viewChats = document.getElementById('view-chats');
+            const viewStatus = document.getElementById('view-status');
+
+            if (tab === 'chats') {
+                tabChats.className = 'flex-1 py-3 text-[#00a884] border-b-2 border-[#00a884] flex items-center justify-center gap-2 transition';
+                tabStatus.className = 'flex-1 py-3 text-[#8696a0] hover:text-[#e9edef] flex items-center justify-center gap-2 transition';
+                viewChats.classList.remove('hidden');
+                viewStatus.classList.add('hidden');
+            } else {
+                tabStatus.className = 'flex-1 py-3 text-[#00a884] border-b-2 border-[#00a884] flex items-center justify-center gap-2 transition';
+                tabChats.className = 'flex-1 py-3 text-[#8696a0] hover:text-[#e9edef] flex items-center justify-center gap-2 transition';
+                viewStatus.classList.remove('hidden');
+                viewChats.classList.add('hidden');
+                document.getElementById('status-dot').classList.add('hidden');
+            }
+        }
+
+        // ==================== CONTACT LIST & CHAT SELECTION ====================
+        function renderContactList() {
+            const container = document.getElementById('view-chats');
+            const query = document.getElementById('search-input').value.toLowerCase();
+            container.innerHTML = '';
+
+            const filtered = contacts.filter(c => 
+                c.alias.toLowerCase().includes(query) || c.code.toLowerCase().includes(query)
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="p-8 text-center text-[#8696a0] text-sm">
+                        Kontak tidak ditemukan. Klik ikon <span class="text-[#00a884] font-semibold">+</span> di atas untuk menambah kode pengguna baru.
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(contact => {
+                const lastMsg = contact.messages[contact.messages.length - 1];
+                let previewText = 'Belum ada pesan';
+                if (lastMsg) {
+                    if (lastMsg.type === 'text') previewText = lastMsg.content;
+                    else if (lastMsg.type === 'sticker') previewText = `Stiker ${lastMsg.content}`;
+                    else if (lastMsg.type === 'image') previewText = '📷 Foto';
+                    else if (lastMsg.type === 'document') previewText = `📄 ${lastMsg.fileName}`;
+                    else if (lastMsg.type === 'voice') previewText = `🎤 Pesan Suara (${lastMsg.duration})`;
+                }
+
+                const isActive = contact.id === activeContactId;
+                const item = document.createElement('div');
+                item.className = `flex items-center gap-3 px-4 py-3 cursor-pointer transition ${isActive ? 'bg-[#2a3942]' : 'hover:bg-[#202c33]'}`;
+                item.onclick = () => selectChat(contact.id);
+
+                item.innerHTML = `
+                    <div class="relative shrink-0">
+                        <img src="${contact.avatar}" class="w-12 h-12 rounded-full object-cover bg-[#2a3942]">
+                        ${contact.online ? '<span class="w-3 h-3 bg-[#00a884] border-2 border-[#111b21] rounded-full absolute bottom-0 right-0"></span>' : ''}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between mb-0.5">
+                            <h4 class="font-semibold text-sm text-[#e9edef] truncate">${contact.alias}</h4>
+                            <span class="text-[11px] ${contact.unread > 0 ? 'text-[#00a884] font-semibold' : 'text-[#8696a0]'}">${lastMsg ? lastMsg.time : ''}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs text-[#8696a0] truncate pr-2">${previewText}</p>
+                            ${contact.unread > 0 ? `<span class="bg-[#00a884] text-[#111b21] text-[10px] font-bold px-1.5 py-0.5 rounded-full">${contact.unread}</span>` : ''}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function selectChat(id) {
+            activeContactId = id;
+            const contact = contacts.find(c => c.id === id);
+            if (!contact) return;
+
+            contact.unread = 0;
+            renderContactList();
+
+            // Responsive mobile toggle
+            document.getElementById('sidebar').classList.add('hidden', 'md:flex');
+            document.getElementById('chat-area').classList.remove('hidden');
+            document.getElementById('chat-area').classList.add('flex');
+
+            document.getElementById('empty-chat-state').classList.add('hidden');
+            document.getElementById('active-chat-container').classList.remove('hidden');
+
+            // Update Header
+            document.getElementById('chat-header-avatar').src = contact.avatar;
+            document.getElementById('chat-header-name').textContent = contact.alias;
+            document.getElementById('chat-header-code-badge').textContent = contact.code;
+            document.getElementById('chat-header-status').textContent = contact.online ? 'online' : 'terakhir dilihat hari ini';
+            document.getElementById('chat-header-status').className = contact.online ? 'text-xs text-[#00a884]' : 'text-xs text-[#8696a0]';
+
+            renderMessages();
+        }
+
+        function backToSidebar() {
+            activeContactId = null;
+            document.getElementById('sidebar').classList.remove('hidden');
+            document.getElementById('chat-area').classList.add('hidden');
+            document.getElementById('chat-area').classList.remove('flex');
+            renderContactList();
+        }
+
+        // ==================== MESSAGES RENDERING & SENDING ====================
+        function renderMessages() {
+            const feed = document.getElementById('messages-feed');
+            const contact = contacts.find(c => c.id === activeContactId);
+            if (!contact) return;
+
+            feed.innerHTML = `
+                <div class="flex justify-center my-2">
+                    <span class="bg-[#182229] text-[#8696a0] text-[11px] px-3 py-1.5 rounded-lg shadow text-center">
+                        🔒 Terhubung dengan kode <strong class="font-mono text-[#00a884]">${contact.code}</strong>. Pesan bersifat privat.
+                    </span>
+                </div>
+            `;
+
+            contact.messages.forEach(msg => {
+                const isMe = msg.sender === 'me';
+                const wrapper = document.createElement('div');
+                wrapper.className = `flex ${isMe ? 'justify-end' : 'justify-start'}`;
+
+                let contentHTML = '';
+                if (msg.type === 'text') {
+                    contentHTML = `<p class="text-sm text-[#e9edef] leading-relaxed break-words">${escapeHTML(msg.content)}</p>`;
+                } else if (msg.type === 'sticker') {
+                    contentHTML = `<div class="text-6xl py-1 select-none">${msg.content}</div>`;
+                } else if (msg.type === 'image') {
+                    contentHTML = `
+                        <div class="space-y-1">
+                            <img src="${msg.content}" class="max-w-[240px] sm:max-w-[280px] rounded-lg object-cover cursor-pointer" onclick="window.open('${msg.content}', '_blank')">
+                            ${msg.caption ? `<p class="text-sm text-[#e9edef] pt-1">${escapeHTML(msg.caption)}</p>` : ''}
+                        </div>
+                    `;
+                } else if (msg.type === 'document') {
+                    contentHTML = `
+                        <div class="flex items-center gap-3 bg-black/20 p-2.5 rounded-lg min-w-[210px]">
+                            <div class="w-10 h-10 rounded-lg bg-[#00a884]/20 text-[#00a884] flex items-center justify-center shrink-0">
+                                <i data-lucide="file-text" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-semibold text-[#e9edef] truncate">${escapeHTML(msg.fileName)}</p>
+                                <p class="text-[10px] text-[#8696a0]">${msg.fileSize} • Dokumen</p>
+                            </div>
+                        </div>
+                    `;
+                } else if (msg.type === 'voice') {
+                    const uniqueAudioId = 'vn-' + msg.id;
+                    contentHTML = `
+                        <div class="flex items-center gap-3 min-w-[200px] py-1">
+                            <button onclick="playSimulatedVN('${uniqueAudioId}', this)" class="w-9 h-9 rounded-full bg-[#00a884] text-[#111b21] flex items-center justify-center shrink-0 hover:scale-105 transition">
+                                <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i>
+                            </button>
+                            <div class="flex-1 space-y-1">
+                                <div id="${uniqueAudioId}" class="flex items-center gap-1 h-5">
+                                    ${Array.from({length: 14}).map((_, i) => `<span class="w-1 bg-[#8696a0] rounded-full transition-all" style="height: ${6 + (i % 4) * 3}px"></span>`).join('')}
+                                </div>
+                                <span class="text-[10px] text-[#8696a0] block">${msg.duration}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const isSticker = msg.type === 'sticker';
+                wrapper.innerHTML = `
+                    <div class="${isSticker ? 'bg-transparent' : (isMe ? 'bubble-out' : 'bubble-in')} px-3 py-2 max-w-[80%] sm:max-w-[65%] shadow relative">
+                        ${contentHTML}
+                        <div class="flex items-center justify-end gap-1 mt-1">
+                            <span class="text-[10px] text-[#8696a0]">${msg.time}</span>
+                            ${isMe ? '<i data-lucide="check-check" class="w-3.5 h-3.5 text-[#53bdeb]"></i>' : ''}
+                        </div>
+                    </div>
+                `;
+                feed.appendChild(wrapper);
+            });
+
+            lucide.createIcons();
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        }
+
+        function toggleMicSendButton() {
+            const val = document.getElementById('message-input').value.trim();
+            if (val.length > 0) {
+                document.getElementById('btn-mic').classList.add('hidden');
+                document.getElementById('btn-send').classList.remove('hidden');
+            } else {
+                document.getElementById('btn-mic').classList.remove('hidden');
+                document.getElementById('btn-send').classList.add('hidden');
+            }
+        }
+
+        function pushMessage(msgObj) {
+            const contact = contacts.find(c => c.id === activeContactId);
+            if (!contact) return;
+
+            contact.messages.push({
+                id: 'm' + Date.now(),
+                sender: 'me',
+                time: getCurrentTime(),
+                ...msgObj
+            });
+
+            renderMessages();
+            renderContactList();
+            simulateAutoReply(contact, msgObj);
+        }
+
+        function sendTextMessage() {
+            const input = document.getElementById('message-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            input.value = '';
+            toggleMicSendButton();
+            pushMessage({ type: 'text', content: text });
+        }
+
+        // Simulated Reply from Contact
+        function simulateAutoReply(contact, userMsg) {
+            const statusEl = document.getElementById('chat-header-status');
+            setTimeout(() => {
+                if (activeContactId === contact.id) {
+                    statusEl.textContent = 'sedang mengetik...';
+                }
+            }, 600);
+
+            setTimeout(() => {
+                let reply = { type: 'text', content: 'Pesan diterima! 👍' };
+                if (userMsg.type === 'sticker') {
+                    reply = { type: 'sticker', content: '😂' };
+                } else if (userMsg.type === 'voice') {
+                    reply = { type: 'text', content: 'Suaramu terdengar jelas sekali!' };
+                } else if (userMsg.type === 'image') {
+                    reply = { type: 'text', content: 'Wah keren fotonya! 📸' };
+                } else if (userMsg.type === 'document') {
+                    reply = { type: 'text', content: `Dokumen "${userMsg.fileName}" sudah saya unduh.` };
+                } else {
+                    const replies = [
+                        'Oke siap, noted!',
+                        `Halo dari ${contact.code}! Ada yang bisa dibantu?`,
+                        'Menarik juga ide itu 🔥',
+                        'Setuju banget!'
+                    ];
+                    reply = { type: 'text', content: replies[Math.floor(Math.random() * replies.length)] };
+                }
+
+                contact.messages.push({
+                    id: 'm' + Date.now(),
+                    sender: 'them',
+                    time: getCurrentTime(),
+                    ...reply
+                });
+
+                if (activeContactId === contact.id) {
+                    statusEl.textContent = contact.online ? 'online' : 'terakhir dilihat hari ini';
+                    renderMessages();
+                } else {
+                    contact.unread += 1;
+                }
+                renderContactList();
+            }, 1800);
+        }
+
+        // ==================== STICKERS & ATTACHMENTS ====================
+        function renderStickerGrid() {
+            const grid = document.getElementById('sticker-grid');
+            grid.innerHTML = stickers.map(s => `
+                <button onclick="sendSticker('${s}')" class="text-3xl p-2 hover:bg-[#2a3942] rounded-xl transition transform hover:scale-110">
+                    ${s}
+                </button>
+            `).join('');
+        }
+
+        function toggleStickerDrawer() {
+            document.getElementById('sticker-drawer').classList.toggle('hidden');
+            document.getElementById('attachment-menu').classList.add('hidden');
+        }
+
+        function sendSticker(emoji) {
+            pushMessage({ type: 'sticker', content: emoji });
+            document.getElementById('sticker-drawer').classList.add('hidden');
+        }
+
+        function toggleAttachmentMenu() {
+            document.getElementById('attachment-menu').classList.toggle('hidden');
+            document.getElementById('sticker-drawer').classList.add('hidden');
+        }
+
+        function handleSendFile(event, fileType) {
+            const file = event.target.files[0];
+            if (!file) return;
+            document.getElementById('attachment-menu').classList.add('hidden');
+
+            if (fileType === 'image') {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    pushMessage({ type: 'image', content: e.target.result, caption: file.name });
+                };
+                reader.readAsDataURL(file);
+            } else {
+                const sizeKB = (file.size / 1024).toFixed(1) + ' KB';
+                pushMessage({ type: 'document', fileName: file.name, fileSize: sizeKB });
+            }
+            event.target.value = '';
+        }
+
+        // ==================== VOICE NOTES (VN) ====================
+        function startVoiceRecording() {
+            document.getElementById('normal-input-controls').classList.add('hidden');
+            document.getElementById('recording-controls').classList.remove('hidden');
+            recordingSeconds = 0;
+            updateRecordingTimer();
+            recordingInterval = setInterval(() => {
+                recordingSeconds++;
+                updateRecordingTimer();
+            }, 1000);
+        }
+
+        function updateRecordingTimer() {
+            const mins = Math.floor(recordingSeconds / 60).toString().padStart(2, '0');
+            const secs = (recordingSeconds % 60).toString().padStart(2, '0');
+            document.getElementById('recording-timer').textContent = `${mins}:${secs}`;
+        }
+
+        function cancelVoiceRecording() {
+            clearInterval(recordingInterval);
+            document.getElementById('recording-controls').classList.add('hidden');
+            document.getElementById('normal-input-controls').classList.remove('hidden');
+        }
+
+        function sendVoiceRecording() {
+            clearInterval(recordingInterval);
+            const mins = Math.floor(recordingSeconds / 60);
+            const secs = (recordingSeconds % 60).toString().padStart(2, '0');
+            const durationStr = `${mins}:${secs === '00' ? '01' : secs}`;
+
+            document.getElementById('recording-controls').classList.add('hidden');
+            document.getElementById('normal-input-controls').classList.remove('hidden');
+
+            pushMessage({ type: 'voice', duration: durationStr });
+        }
+
+        function playSimulatedVN(waveContainerId, btn) {
+            const container = document.getElementById(waveContainerId);
+            if (!container) return;
+            const bars = container.querySelectorAll('span');
+            bars.forEach((b, idx) => {
+                b.classList.add('wave-bar', 'bg-[#00a884]');
+                b.style.animationDelay = `${idx * 0.08}s`;
+            });
+            btn.innerHTML = '<i data-lucide="pause" class="w-4 h-4 fill-current"></i>';
+            lucide.createIcons();
+
+            setTimeout(() => {
+                bars.forEach(b => b.classList.remove('wave-bar', 'bg-[#00a884]'));
+                btn.innerHTML = '<i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i>';
+                lucide.createIcons();
+            }, 3000);
+        }
+
+        // ==================== ADD & CUSTOMIZE CONTACTS ====================
+        function openAddContactModal() {
+            document.getElementById('new-contact-code').value = '';
+            document.getElementById('new-contact-alias').value = '';
+            document.getElementById('modal-add-contact').classList.remove('hidden');
+        }
+
+        function fillRandomCodeForNewContact() {
+            const rand = Math.floor(10000 + Math.random() * 90000);
+            document.getElementById('new-contact-code').value = 'User' + rand;
+        }
+
+        function addNewContact() {
+            const code = document.getElementById('new-contact-code').value.trim();
+            const alias = document.getElementById('new-contact-alias').value.trim();
+
+            if (!code) {
+                showToast('Masukkan kode pengguna terlebih dahulu!');
+                return;
+            }
+
+            const newContact = {
+                id: 'c' + Date.now(),
+                code: code,
+                alias: alias || code,
+                bio: 'Pengguna baru CodeChat',
+                avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(code)}&backgroundColor=00a884`,
+                online: true,
+                unread: 0,
+                status: null,
+                messages: []
+            };
+
+            contacts.unshift(newContact);
+            closeModal('modal-add-contact');
+            renderContactList();
+            selectChat(newContact.id);
+            showToast(`Kontak ${newContact.alias} ditambahkan!`);
+        }
+
+        function openContactInfoModal() {
+            const contact = contacts.find(c => c.id === activeContactId);
+            if (!contact) return;
+
+            document.getElementById('info-avatar').src = contact.avatar;
+            document.getElementById('info-code').textContent = contact.code;
+            document.getElementById('info-bio').textContent = `"${contact.bio}"`;
+            document.getElementById('edit-contact-alias').value = contact.alias;
+            document.getElementById('modal-contact-info').classList.remove('hidden');
+        }
+
+        function saveContactAlias() {
+            const contact = contacts.find(c => c.id === activeContactId);
+            if (!contact) return;
+
+            const newAlias = document.getElementById('edit-contact-alias').value.trim();
+            contact.alias = newAlias || contact.code;
+
+            document.getElementById('chat-header-name').textContent = contact.alias;
+            renderContactList();
+            renderStatusList();
+            closeModal('modal-contact-info');
+            showToast('Nama kontak diperbarui!');
+        }
+
+        function deleteCurrentContact() {
+            const idx = contacts.findIndex(c => c.id === activeContactId);
+            if (idx > -1) {
+                contacts.splice(idx, 1);
+                closeModal('modal-contact-info');
+                backToSidebar();
+                document.getElementById('active-chat-container').classList.add('hidden');
+                document.getElementById('empty-chat-state').classList.remove('hidden');
+                showToast('Kontak dihapus.');
+            }
+        }
+
+        // ==================== MY PROFILE & SETTINGS ====================
+        function openProfileDrawer() {
+            document.getElementById('input-my-code').value = myProfile.code;
+            document.getElementById('input-my-bio').value = myProfile.bio;
+            document.getElementById('drawer-avatar').src = myProfile.avatar;
+            document.getElementById('profile-drawer').classList.remove('-translate-x-full');
+        }
+
+        function closeProfileDrawer() {
+            document.getElementById('profile-drawer').classList.add('-translate-x-full');
+        }
+
+        function generateRandomUserCode() {
+            const rand = Math.floor(10000 + Math.random() * 90000);
+            document.getElementById('input-my-code').value = 'User' + rand;
+        }
+
+        function randomizeAvatar() {
+            const seed = 'User' + Math.floor(Math.random() * 999999);
+            const url = `https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}&backgroundColor=00a884`;
+            document.getElementById('drawer-avatar').src = url;
+        }
+
+        function handleAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('drawer-avatar').src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function copyMyCode() {
+            const input = document.getElementById('input-my-code');
+            input.select();
+            document.execCommand('copy');
+            showToast('Kode Anda disalin ke papan klip!');
+        }
+
+        function saveProfile() {
+            const newCode = document.getElementById('input-my-code').value.trim();
+            const newBio = document.getElementById('input-my-bio').value.trim();
+            const newAvatar = document.getElementById('drawer-avatar').src;
+
+            if (!newCode) {
+                showToast('Kode pengguna tidak boleh kosong!');
+                return;
+            }
+
+            myProfile.code = newCode;
+            myProfile.bio = newBio || 'Ada untuk mengobrol!';
+            myProfile.avatar = newAvatar;
+
+            document.getElementById('my-code-display').textContent = myProfile.code;
+            document.getElementById('my-bio-preview').textContent = myProfile.bio;
+            document.getElementById('my-avatar').src = myProfile.avatar;
+            document.getElementById('status-my-avatar').src = myProfile.avatar;
+
+            closeProfileDrawer();
+            showToast('Profil berhasil diperbarui!');
+        }
+
+        // ==================== STATUS UPDATES ====================
+        function renderStatusList() {
+            const list = document.getElementById('contact-status-list');
+            const withStatus = contacts.filter(c => c.status !== null);
+
+            if (myProfile.status) {
+                document.getElementById('my-status-subtext').textContent = myProfile.status.time;
+            }
+
+            if (withStatus.length === 0) {
+                list.innerHTML = `<p class="text-xs text-[#8696a0] px-1">Belum ada pembaruan status dari kontak.</p>`;
+                return;
+            }
+
+            list.innerHTML = withStatus.map(c => `
+                <div onclick="viewStatus('${c.id}')" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#202c33] cursor-pointer transition">
+                    <img src="${c.avatar}" class="w-12 h-12 rounded-full object-cover p-0.5 border-2 border-[#00a884]">
+                    <div>
+                        <h4 class="font-semibold text-sm text-[#e9edef]">${c.alias}</h4>
+                        <p class="text-xs text-[#8696a0]">${c.status.time}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openCreateStatusModal() {
+            document.getElementById('status-text-input').value = '';
+            tempStatusImage = null;
+            document.getElementById('status-image-preview').classList.add('hidden');
+            document.getElementById('modal-create-status').classList.remove('hidden');
+        }
+
+        function cycleStatusColor() {
+            const box = document.getElementById('status-preview-box');
+            box.classList.remove(statusColors[currentStatusColorIdx]);
+            currentStatusColorIdx = (currentStatusColorIdx + 1) % statusColors.length;
+            box.classList.add(statusColors[currentStatusColorIdx]);
+        }
+
+        function handleStatusImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                tempStatusImage = e.target.result;
+                const img = document.getElementById('status-image-preview');
+                img.src = tempStatusImage;
+                img.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function publishStatus() {
+            const text = document.getElementById('status-text-input').value.trim();
+            if (!text && !tempStatusImage) {
+                showToast('Tulis teks atau pilih foto untuk status!');
+                return;
+            }
+
+            myProfile.status = {
+                text: text,
+                bg: statusColors[currentStatusColorIdx],
+                image: tempStatusImage,
+                time: 'Baru saja (' + getCurrentTime() + ')'
+            };
+
+            closeModal('modal-create-status');
+            renderStatusList();
+            showToast('Status berhasil dipublikasikan!');
+        }
+
+        function viewStatus(targetId) {
+            let statusData, name, avatar;
+            if (targetId === 'me') {
+                if (!myProfile.status) {
+                    openCreateStatusModal();
+                    return;
+                }
+                statusData = myProfile.status;
+                name = `Status Saya (${myProfile.code})`;
+                avatar = myProfile.avatar;
+            } else {
+                const c = contacts.find(item => item.id === targetId);
+                if (!c || !c.status) return;
+                statusData = c.status;
+                name = c.alias;
+                avatar = c.avatar;
+            }
+
+            document.getElementById('viewer-avatar').src = avatar;
+            document.getElementById('viewer-name').textContent = name;
+            document.getElementById('viewer-time').textContent = statusData.time;
+            document.getElementById('viewer-text').textContent = statusData.text || '';
+
+            const canvas = document.getElementById('viewer-canvas');
+            canvas.className = `flex-1 flex items-center justify-center p-8 text-center relative ${statusData.bg || 'bg-emerald-700'}`;
+
+            const imgEl = document.getElementById('viewer-image');
+            if (statusData.image) {
+                imgEl.src = statusData.image;
+                imgEl.classList.remove('hidden');
+            } else {
+                imgEl.classList.add('hidden');
+            }
+
+            document.getElementById('overlay-status-viewer').classList.remove('hidden');
+
+            // Progress Bar Animation (4 seconds)
+            const bar = document.getElementById('status-progress-bar');
+            bar.style.width = '0%';
+            clearInterval(statusViewerTimer);
+            let progress = 0;
+            statusViewerTimer = setInterval(() => {
+                progress += 2.5;
+                bar.style.width = progress + '%';
+                if (progress >= 100) {
+                    closeStatusViewer();
+                }
+            }, 100);
+        }
+
+        function closeStatusViewer() {
+            clearInterval(statusViewerTimer);
+            document.getElementById('overlay-status-viewer').classList.add('hidden');
+        }
+
+        // ==================== VOICE & VIDEO CALLS ====================
+        function startCall(type) {
+            const contact = contacts.find(c => c.id === activeContactId);
+            if (!contact) return;
+
+            document.getElementById('call-type-badge').textContent = type === 'video' ? 'PANGGILAN VIDEO' : 'PANGGILAN SUARA';
+            document.getElementById('call-target-name').textContent = contact.alias;
+            document.getElementById('call-target-avatar').src = contact.avatar;
+            document.getElementById('call-status-text').textContent = 'Memanggil...';
+
+            if (type === 'video') {
+                document.getElementById('pip-my-avatar').src = myProfile.avatar;
+                document.getElementById('video-pip').classList.remove('hidden');
+            } else {
+                document.getElementById('video-pip').classList.add('hidden');
+            }
+
+            document.getElementById('overlay-call').classList.remove('hidden');
+
+            S
+            setTimeout(() => {
+                if (document.getElementById('overlay-call').classList.contains('hidden')) return;
+                callSeconds = 0;
+                callInterval = setInterval(() => {
+                    callSeconds++;
+                    const m = Math.floor(callSeconds / 60).toString().padStart(2, '0');
+                    const s = (callSeconds % 60).toString().padStart(2, '0');
+                    document.getElementById('call-status-text').textContent = `Terhubung • ${m}:${s}`;
+                }, 1000);
+            }, 2000);
+        }
+
+        function toggleCallMute() {
+            isMuted = !isMuted;
+            const btn = document.getElementById('btn-mute-call');
+            btn.className = isMuted ? 'p-3.5 rounded-full bg-white text-[#111b21] transition' : 'p-3.5 rounded-full bg-[#2a3942] hover:bg-[#374248] text-white transition';
+            showToast(isMuted ? 'Mikrofon dimatikan' : 'Mikrofon dinyalakan');
+        }
+
+        function toggleCallSpeaker() {
+            showToast('Mode Speaker aktif');
+        }
+
+        function endCall() {
+            clearInterval(callInterval);
+            document.getElementById('overlay-call').classList.add('hidden');
+            showToast('Panggilan berakhir');
+        }
+    </script>
+</body>
+</html>
