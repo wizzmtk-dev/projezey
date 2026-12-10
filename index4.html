@@ -97,6 +97,9 @@
                         <i data-lucide="circle-dashed" class="w-5 h-5"></i>
                         <span id="status-dot" class="w-2 h-2 bg-[#00a884] rounded-full absolute top-2 right-2"></span>
                     </button>
+                    <button onclick="openCreateGroupModal()" title="Buat Grup Baru" class="p-2.5 rounded-full hover:bg-[#374248] transition">
+                        <i data-lucide="users" class="w-5 h-5"></i>
+                    </button>
                     <button onclick="openAddContactModal()" title="Tambah Kontak Kode" class="p-2.5 rounded-full hover:bg-[#374248] transition">
                         <i data-lucide="user-plus" class="w-5 h-5"></i>
                     </button>
@@ -253,7 +256,7 @@
                         <button onclick="startCall('voice')" title="Panggilan Suara" class="p-2.5 rounded-full hover:bg-[#374248] transition">
                             <i data-lucide="phone" class="w-5 h-5"></i>
                         </button>
-                        <button onclick="openContactInfoModal()" title="Info & Ubah Nama Kontak" class="p-2.5 rounded-full hover:bg-[#374248] transition">
+                        <button onclick="openContactInfoModal()" title="Info & Pengaturan Obrolan" class="p-2.5 rounded-full hover:bg-[#374248] transition">
                             <i data-lucide="more-vertical" class="w-5 h-5"></i>
                         </button>
                     </div>
@@ -367,11 +370,40 @@
             </div>
         </div>
 
-        <!-- 2. Contact Info & Custom Alias Modal -->
+        <!-- 1B. Create Group Modal -->
+        <div id="modal-create-group" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-[#202c33] border border-[#2a3942] rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-[#e9edef] flex items-center gap-2">
+                        <i data-lucide="users" class="w-5 h-5 text-[#00a884]"></i> Buat Grup Baru
+                    </h3>
+                    <button onclick="closeModal('modal-create-group')" class="text-[#8696a0] hover:text-white">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-[#00a884] mb-1">NAMA GRUP (Wajib)</label>
+                        <input id="new-group-name" type="text" placeholder="Contoh: Tim Mabar / Kelompok Belajar" class="w-full bg-[#111b21] border border-[#2a3942] rounded-xl px-3 py-2.5 text-sm text-[#e9edef] focus:border-[#00a884] focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-[#8696a0] mb-1">KODE ANGGOTA (Pisahkan dengan koma)</label>
+                        <input id="new-group-members" type="text" placeholder="Contoh: User12456, User77402" class="w-full bg-[#111b21] border border-[#2a3942] rounded-xl px-3 py-2.5 text-sm font-mono text-[#e9edef] focus:border-[#00a884] focus:outline-none">
+                        <p class="text-[11px] text-[#8696a0] mt-1">Masukkan kode pengguna teman yang ingin dimasukkan ke grup ini.</p>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="closeModal('modal-create-group')" class="px-4 py-2 rounded-xl text-sm text-[#8696a0] hover:bg-[#2a3942]">Batal</button>
+                    <button onclick="createNewGroup()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-[#00a884] hover:bg-[#008f72] text-[#111b21]">Buat Grup</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Contact / Group Info & Custom Alias Modal -->
         <div id="modal-contact-info" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div class="bg-[#202c33] border border-[#2a3942] rounded-2xl w-full max-w-md p-6 space-y-5 shadow-2xl">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-base font-semibold text-[#e9edef]">Info Kontak</h3>
+                    <h3 id="info-modal-title" class="text-base font-semibold text-[#e9edef]">Info Kontak</h3>
                     <button onclick="closeModal('modal-contact-info')" class="text-[#8696a0] hover:text-white">
                         <i data-lucide="x" class="w-5 h-5"></i>
                     </button>
@@ -381,17 +413,91 @@
                     <span id="info-code" class="font-mono text-xs bg-[#111b21] text-[#00a884] px-2.5 py-1 rounded-full mb-1">User12456</span>
                     <p id="info-bio" class="text-sm text-[#8696a0] italic mt-1">"Sedang sibuk coding..."</p>
                 </div>
+                <!-- Group Members List (Shown only for groups) -->
+                <div id="info-group-members-box" class="hidden bg-[#111b21] p-3.5 rounded-xl space-y-2">
+                    <label class="block text-xs font-medium text-[#00a884]">ANGGOTA GRUP</label>
+                    <div id="info-group-members-list" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto"></div>
+                    <div class="flex gap-2 pt-1">
+                        <input id="add-member-code-input" type="text" placeholder="Tambah kode anggota..." class="flex-1 bg-[#202c33] border border-[#2a3942] rounded-lg px-2.5 py-1.5 text-xs font-mono text-[#e9edef] focus:border-[#00a884] focus:outline-none">
+                        <button onclick="addMemberToActiveGroup()" class="bg-[#00a884] text-[#111b21] text-xs font-semibold px-3 py-1.5 rounded-lg">Tambah</button>
+                    </div>
+                </div>
                 <div class="bg-[#111b21] p-4 rounded-xl space-y-2">
-                    <label class="block text-xs font-medium text-[#00a884]">KUSTOMISASI NAMA KONTAK INI</label>
+                    <label id="info-alias-label" class="block text-xs font-medium text-[#00a884]">KUSTOMISASI NAMA KONTAK INI</label>
                     <input id="edit-contact-alias" type="text" placeholder="Masukkan nama khusus..." class="w-full bg-[#202c33] border border-[#2a3942] rounded-lg px-3 py-2 text-sm text-[#e9edef] focus:border-[#00a884] focus:outline-none">
                 </div>
                 <div class="flex justify-between items-center pt-1">
                     <button onclick="deleteCurrentContact()" class="text-xs text-red-400 hover:underline flex items-center gap-1">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i> Hapus Kontak
+                        <i data-lucide="trash-2" class="w-4 h-4"></i> <span id="info-delete-text">Hapus Kontak</span>
                     </button>
                     <button onclick="saveContactAlias()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-[#00a884] hover:bg-[#008f72] text-[#111b21]">
                         Simpan Nama
                     </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2B. Create Group Modal -->
+        <div id="modal-create-group" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-[#202c33] border border-[#2a3942] rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-[#e9edef] flex items-center gap-2">
+                        <i data-lucide="users" class="w-5 h-5 text-[#00a884]"></i> Buat Grup Baru
+                    </h3>
+                    <button onclick="closeModal('modal-create-group')" class="text-[#8696a0] hover:text-white">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-[#00a884] mb-1">NAMA GRUP (Wajib)</label>
+                        <input id="new-group-name" type="text" placeholder="Contoh: Tim Mabar / Kelompok Belajar" class="w-full bg-[#111b21] border border-[#2a3942] rounded-xl px-3 py-2.5 text-sm text-[#e9edef] focus:border-[#00a884] focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-[#8696a0] mb-1">KODE ANGGOTA (Pisahkan dengan koma)</label>
+                        <input id="new-group-members" type="text" placeholder="Contoh: User12456, User77402" class="w-full bg-[#111b21] border border-[#2a3942] rounded-xl px-3 py-2.5 text-sm font-mono text-[#e9edef] focus:border-[#00a884] focus:outline-none">
+                        <p class="text-[11px] text-[#8696a0] mt-1">Kode Anda (<span id="group-modal-my-code" class="font-mono text-[#00a884]"></span>) otomatis bergabung sebagai admin.</p>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="closeModal('modal-create-group')" class="px-4 py-2 rounded-xl text-sm text-[#8696a0] hover:bg-[#2a3942]">Batal</button>
+                    <button onclick="createNewGroup()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-[#00a884] hover:bg-[#008f72] text-[#111b21]">Buat Grup</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2C. Group Info Modal -->
+        <div id="modal-group-info" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-[#202c33] border border-[#2a3942] rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base font-semibold text-[#e9edef]">Info Grup</h3>
+                    <button onclick="closeModal('modal-group-info')" class="text-[#8696a0] hover:text-white">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="flex flex-col items-center text-center">
+                    <img id="group-info-avatar" src="" class="w-20 h-20 rounded-full object-cover border-2 border-[#00a884] mb-2">
+                    <h4 id="group-info-name" class="font-bold text-lg text-[#e9edef]">Nama Grup</h4>
+                    <span id="group-info-id" class="font-mono text-[11px] bg-[#111b21] text-[#00a884] px-2.5 py-0.5 rounded-full mt-1">GRP-0000</span>
+                </div>
+                <div class="bg-[#111b21] p-3.5 rounded-xl space-y-2">
+                    <label class="block text-xs font-medium text-[#00a884]">TAMBAH ANGGOTA BARU (KODE)</label>
+                    <div class="flex gap-2">
+                        <input id="add-member-code-input" type="text" placeholder="Masukkan kode teman..." class="flex-1 bg-[#202c33] border border-[#2a3942] rounded-lg px-3 py-1.5 text-xs font-mono text-[#e9edef] focus:border-[#00a884] focus:outline-none">
+                        <button onclick="addMemberToActiveGroup()" class="bg-[#00a884] hover:bg-[#008f72] text-[#111b21] font-semibold text-xs px-3 py-1.5 rounded-lg">Tambah</button>
+                    </div>
+                </div>
+                <div class="space-y-1.5">
+                    <span class="text-xs font-semibold text-[#8696a0]">DAFTAR ANGGOTA (<span id="group-member-count">0</span>)</span>
+                    <div id="group-members-list" class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+                        <!-- Members populated by JS -->
+                    </div>
+                </div>
+                <div class="flex justify-between items-center pt-2 border-t border-[#2a3942]">
+                    <button onclick="leaveActiveGroup()" class="text-xs text-red-400 hover:underline flex items-center gap-1">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> Keluar dari Grup
+                    </button>
+                    <button onclick="closeModal('modal-group-info')" class="px-4 py-1.5 rounded-xl text-xs font-semibold bg-[#2a3942] text-[#e9edef]">Tutup</button>
                 </div>
             </div>
         </div>
@@ -497,81 +603,67 @@
 
     </div>
 
-    <script>
-        // ==================== STATE & INITIAL DATA ====================
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==================== FIREBASE SETUP ====================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'codechat-live-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        // ==================== STATE & UNIQUE DEVICE CODE ====================
+        // Generate random unique code per session/device so every phone gets a different code automatically
+        const randomDeviceCode = 'User' + Math.floor(10000 + Math.random() * 90000);
+
         const myProfile = {
-            code: 'User88291',
+            code: randomDeviceCode,
             bio: 'Ada untuk mengobrol!',
-            avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User88291&backgroundColor=00a884',
+            avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${randomDeviceCode}&backgroundColor=00a884`,
             status: {
-                text: 'Halo semuanya! Saya menggunakan CodeChat 🚀',
+                text: `Halo! Saya aktif dengan kode ${randomDeviceCode} 🚀`,
                 bg: 'bg-emerald-700',
                 image: null,
-                time: 'Hari ini, 10:30'
+                time: 'Hari ini'
             }
         };
 
         const contacts = [
             {
                 id: 'c1',
+                isGroup: false,
                 code: 'User12456',
-                alias: 'User12456',
+                alias: 'Bot Panduan (User12456)',
                 bio: 'Fokus berkarya, jangan lupa ngopi ☕',
                 avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User12456&backgroundColor=3b82f6',
                 online: true,
-                unread: 2,
+                unread: 1,
                 status: {
-                    text: 'Lagi ngerjain proyek web baru 💻🔥',
+                    text: 'Selamat datang di CodeChat Real-Time! 💻🔥',
                     bg: 'bg-indigo-700',
                     image: null,
-                    time: '25 menit lalu'
+                    time: 'Baru saja'
                 },
                 messages: [
-                    { id: 'm1', sender: 'them', type: 'text', content: 'Halo! Ini kode kontak baruku: User12456', time: '09:41' },
-                    { id: 'm2', sender: 'me', type: 'text', content: 'Siap! Sudah kusimpan. Kamu bisa ganti nama kontakku juga kan?', time: '09:42' },
-                    { id: 'm3', sender: 'them', type: 'text', content: 'Bisa banget! Coba kirim stiker atau VN buat tes fitur.', time: '09:45' }
-                ]
-            },
-            {
-                id: 'c2',
-                code: 'User77402',
-                alias: 'Rekan Desain (User77402)',
-                bio: 'UI/UX Enthusiast 🎨',
-                avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User77402&backgroundColor=ec4899',
-                online: true,
-                unread: 0,
-                status: {
-                    text: 'Inspirasi malam ini ✨',
-                    bg: 'bg-pink-700',
-                    image: null,
-                    time: '1 jam lalu'
-                },
-                messages: [
-                    { id: 'm1', sender: 'them', type: 'document', fileName: 'Brief_Desain_v2.pdf', fileSize: '1.4 MB', time: 'Kemarin' },
-                    { id: 'm2', sender: 'me', type: 'sticker', content: '🔥', time: 'Kemarin' }
-                ]
-            },
-            {
-                id: 'c3',
-                code: 'User50918',
-                alias: 'User50918',
-                bio: 'Available',
-                avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User50918&backgroundColor=f59e0b',
-                online: false,
-                unread: 0,
-                status: null,
-                messages: [
-                    { id: 'm1', sender: 'them', type: 'voice', duration: '0:08', time: 'Senin' }
+                    { id: 'm1', sender: 'them', senderCode: 'User12456', type: 'text', content: `Halo! Kode unik HP/perangkatmu sekarang adalah ${randomDeviceCode}. Bagikan ke temanmu agar bisa chat langsung!`, time: 'Sekarang' }
                 ]
             }
         ];
+
+        const groups = [];
+        let allCloudMessages = [];
+        let cloudUsersMap = {};
 
         const stickers = ['😀', '😂', '🥰', '😎', '🥳', '🤯', '😭', '😡', '👍', '👏', '🙌', '🔥', '🚀', '💯', '❤️', '🎉', '☕', '🍕', '🐱', '🐶', '🤖', '👻', '💎', '⚡'];
         const statusColors = ['bg-emerald-700', 'bg-blue-700', 'bg-purple-700', 'bg-pink-700', 'bg-amber-700', 'bg-slate-800'];
         let currentStatusColorIdx = 0;
         let tempStatusImage = null;
 
-        let activeContactId = null;
+        let activeChatId = null; // Can be contact.id or group.id
+        let activeChatIsGroup = false;
         let recordingInterval = null;
         let recordingSeconds = 0;
         let callInterval = null;
@@ -579,13 +671,191 @@
         let isMuted = false;
         let statusViewerTimer = null;
 
-        // ==================== INITIALIZATION ====================
-        window.onload = () => {
+        // ==================== INITIALIZATION & REAL-TIME SYNC ====================
+        async function initApp() {
             lucide.createIcons();
+            updateMyProfileUI();
             renderContactList();
             renderStatusList();
             renderStickerGrid();
-        };
+
+            if (firebaseConfig) {
+                try {
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    currentUser = auth.currentUser;
+
+                    if (currentUser) {
+                        await syncMyPresenceToCloud();
+                        listenToCloudUsers();
+                        listenToCloudMessages();
+                        listenToCloudGroups();
+                    }
+                } catch (err) {
+                    console.error("Cloud sync error:", err);
+                }
+            }
+        }
+
+        function updateMyProfileUI() {
+            document.getElementById('my-code-display').textContent = myProfile.code;
+            document.getElementById('my-bio-preview').textContent = myProfile.bio;
+            document.getElementById('my-avatar').src = myProfile.avatar;
+            document.getElementById('status-my-avatar').src = myProfile.avatar;
+        }
+
+        async function syncMyPresenceToCloud() {
+            if (!db || !currentUser) return;
+            try {
+                const userRef = doc(db, 'artifacts', appId, 'public', 'data', 'codechat_users', myProfile.code);
+                await setDoc(userRef, {
+                    code: myProfile.code,
+                    bio: myProfile.bio,
+                    avatar: myProfile.avatar,
+                    status: myProfile.status,
+                    online: true,
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (e) {
+                console.error("Presence sync error:", e);
+            }
+        }
+
+        function listenToCloudUsers() {
+            if (!db || !currentUser) return;
+            const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'codechat_users');
+            onSnapshot(usersCol, (snapshot) => {
+                snapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+                    if (data && data.code) {
+                        cloudUsersMap[data.code] = data;
+                        // Update existing local contact info if matched
+                        const localC = contacts.find(c => c.code === data.code);
+                        if (localC) {
+                            localC.bio = data.bio || localC.bio;
+                            if (data.avatar) localC.avatar = data.avatar;
+                            if (data.status) localC.status = data.status;
+                            localC.online = true;
+                        }
+                    }
+                });
+                renderContactList();
+                renderStatusList();
+            }, (err) => console.error("Users listener error:", err));
+        }
+
+        function listenToCloudMessages() {
+            if (!db || !currentUser) return;
+            const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', 'codechat_messages');
+            onSnapshot(msgsCol, (snapshot) => {
+                const fetched = [];
+                snapshot.forEach(docSnap => {
+                    fetched.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                fetched.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+                allCloudMessages = fetched;
+                processIncomingCloudMessages();
+            }, (err) => console.error("Messages listener error:", err));
+        }
+
+        function listenToCloudGroups() {
+            if (!db || !currentUser) return;
+            const groupsCol = collection(db, 'artifacts', appId, 'public', 'data', 'codechat_groups');
+            onSnapshot(groupsCol, (snapshot) => {
+                groups.length = 0;
+                snapshot.forEach(docSnap => {
+                    const gData = docSnap.data();
+                    if (gData && Array.isArray(gData.members) && gData.members.includes(myProfile.code)) {
+                        groups.push({
+                            id: docSnap.id,
+                            isGroup: true,
+                            code: gData.groupCode || docSnap.id,
+                            alias: gData.name,
+                            members: gData.members,
+                            avatar: `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(gData.name)}&backgroundColor=00a884`,
+                            unread: 0,
+                            messages: []
+                        });
+                    }
+                });
+                processIncomingCloudMessages();
+                if (activeChatIsGroup && activeChatId) {
+                    const activeG = groups.find(g => g.id === activeChatId);
+                    if (activeG) {
+                        document.getElementById('chat-header-status').textContent = `${activeG.members.length} anggota: ${activeG.members.join(', ')}`;
+                    }
+                }
+            }, (err) => console.error("Groups listener error:", err));
+        }
+
+        function processIncomingCloudMessages() {
+            // Reset cloud-synced messages on contacts & groups before rebuilding
+            contacts.forEach(c => {
+                if (c.code !== 'User12456') {
+                    c.messages = [];
+                }
+            });
+            groups.forEach(g => {
+                g.messages = [];
+            });
+
+            allCloudMessages.forEach(msg => {
+                if (msg.isGroup) {
+                    const targetGroup = groups.find(g => g.id === msg.to);
+                    if (targetGroup) {
+                        const isMe = msg.from === myProfile.code;
+                        targetGroup.messages.push({
+                            ...msg,
+                            sender: isMe ? 'me' : 'them',
+                            senderCode: msg.from
+                        });
+                    }
+                } else {
+                    // Direct 1-on-1 message involving me
+                    if (msg.to === myProfile.code || msg.from === myProfile.code) {
+                        const peerCode = msg.from === myProfile.code ? msg.to : msg.from;
+                        let contact = contacts.find(c => c.code === peerCode);
+                        if (!contact) {
+                            // Auto-discover friend who messaged me!
+                            const cloudUser = cloudUsersMap[peerCode];
+                            contact = {
+                                id: 'c_' + peerCode,
+                                isGroup: false,
+                                code: peerCode,
+                                alias: peerCode,
+                                bio: cloudUser?.bio || 'Teman CodeChat',
+                                avatar: cloudUser?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(peerCode)}&backgroundColor=00a884`,
+                                online: true,
+                                unread: 0,
+                                status: cloudUser?.status || null,
+                                messages: []
+                            };
+                            contacts.unshift(contact);
+                        }
+                        const isMe = msg.from === myProfile.code;
+                        contact.messages.push({
+                            ...msg,
+                            sender: isMe ? 'me' : 'them',
+                            senderCode: msg.from
+                        });
+                    }
+                }
+            });
+
+            renderContactList();
+            if (activeChatId) {
+                renderMessages();
+            }
+        }
+
+        window.onload = initApp;
 
         // ==================== UTILITIES ====================
         function showToast(msg) {
@@ -625,54 +895,61 @@
             }
         }
 
-        // ==================== CONTACT LIST & CHAT SELECTION ====================
+        // ==================== CONTACT & GROUP LIST ====================
         function renderContactList() {
             const container = document.getElementById('view-chats');
             const query = document.getElementById('search-input').value.toLowerCase();
             container.innerHTML = '';
 
-            const filtered = contacts.filter(c => 
+            const combinedList = [...groups, ...contacts];
+            const filtered = combinedList.filter(c => 
                 c.alias.toLowerCase().includes(query) || c.code.toLowerCase().includes(query)
             );
 
             if (filtered.length === 0) {
                 container.innerHTML = `
                     <div class="p-8 text-center text-[#8696a0] text-sm">
-                        Kontak tidak ditemukan. Klik ikon <span class="text-[#00a884] font-semibold">+</span> di atas untuk menambah kode pengguna baru.
+                        Obrolan tidak ditemukan. Klik ikon <span class="text-[#00a884] font-semibold">+</span> untuk tambah teman atau ikon <span class="text-[#00a884] font-semibold">Grup</span> di atas.
                     </div>
                 `;
                 return;
             }
 
-            filtered.forEach(contact => {
-                const lastMsg = contact.messages[contact.messages.length - 1];
-                let previewText = 'Belum ada pesan';
+            filtered.forEach(chatItem => {
+                const lastMsg = chatItem.messages[chatItem.messages.length - 1];
+                let previewText = chatItem.isGroup ? `Grup • ${chatItem.members.length} anggota` : 'Ketuk untuk mulai mengobrol';
                 if (lastMsg) {
-                    if (lastMsg.type === 'text') previewText = lastMsg.content;
-                    else if (lastMsg.type === 'sticker') previewText = `Stiker ${lastMsg.content}`;
-                    else if (lastMsg.type === 'image') previewText = '📷 Foto';
-                    else if (lastMsg.type === 'document') previewText = `📄 ${lastMsg.fileName}`;
-                    else if (lastMsg.type === 'voice') previewText = `🎤 Pesan Suara (${lastMsg.duration})`;
+                    const prefix = (chatItem.isGroup && lastMsg.sender !== 'me') ? `${lastMsg.senderCode}: ` : '';
+                    if (lastMsg.type === 'text') previewText = prefix + lastMsg.content;
+                    else if (lastMsg.type === 'sticker') previewText = `${prefix}Stiker ${lastMsg.content}`;
+                    else if (lastMsg.type === 'image') previewText = `${prefix}📷 Foto`;
+                    else if (lastMsg.type === 'document') previewText = `${prefix}📄 ${lastMsg.fileName}`;
+                    else if (lastMsg.type === 'voice') previewText = `${prefix}🎤 Pesan Suara (${lastMsg.duration})`;
                 }
 
-                const isActive = contact.id === activeContactId;
+                const isActive = chatItem.id === activeChatId;
                 const item = document.createElement('div');
                 item.className = `flex items-center gap-3 px-4 py-3 cursor-pointer transition ${isActive ? 'bg-[#2a3942]' : 'hover:bg-[#202c33]'}`;
-                item.onclick = () => selectChat(contact.id);
+                item.onclick = () => selectChat(chatItem.id, chatItem.isGroup);
 
                 item.innerHTML = `
                     <div class="relative shrink-0">
-                        <img src="${contact.avatar}" class="w-12 h-12 rounded-full object-cover bg-[#2a3942]">
-                        ${contact.online ? '<span class="w-3 h-3 bg-[#00a884] border-2 border-[#111b21] rounded-full absolute bottom-0 right-0"></span>' : ''}
+                        <img src="${chatItem.avatar}" class="w-12 h-12 rounded-full object-cover bg-[#2a3942]">
+                        ${chatItem.isGroup 
+                            ? '<span class="w-4 h-4 bg-[#00a884] text-[#111b21] rounded-full absolute -bottom-0.5 -right-0.5 flex items-center justify-center text-[9px] font-bold">G</span>' 
+                            : (chatItem.online ? '<span class="w-3 h-3 bg-[#00a884] border-2 border-[#111b21] rounded-full absolute bottom-0 right-0"></span>' : '')}
                     </div>
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center justify-between mb-0.5">
-                            <h4 class="font-semibold text-sm text-[#e9edef] truncate">${contact.alias}</h4>
-                            <span class="text-[11px] ${contact.unread > 0 ? 'text-[#00a884] font-semibold' : 'text-[#8696a0]'}">${lastMsg ? lastMsg.time : ''}</span>
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <h4 class="font-semibold text-sm text-[#e9edef] truncate">${escapeHTML(chatItem.alias)}</h4>
+                                ${chatItem.isGroup ? '<span class="text-[9px] bg-[#00a884]/20 text-[#00a884] px-1.5 py-0.2 rounded font-semibold shrink-0">GRUP</span>' : ''}
+                            </div>
+                            <span class="text-[11px] ${chatItem.unread > 0 ? 'text-[#00a884] font-semibold' : 'text-[#8696a0]'} shrink-0 ml-1">${lastMsg ? lastMsg.time : ''}</span>
                         </div>
                         <div class="flex items-center justify-between">
-                            <p class="text-xs text-[#8696a0] truncate pr-2">${previewText}</p>
-                            ${contact.unread > 0 ? `<span class="bg-[#00a884] text-[#111b21] text-[10px] font-bold px-1.5 py-0.5 rounded-full">${contact.unread}</span>` : ''}
+                            <p class="text-xs text-[#8696a0] truncate pr-2">${escapeHTML(previewText)}</p>
+                            ${chatItem.unread > 0 ? `<span class="bg-[#00a884] text-[#111b21] text-[10px] font-bold px-1.5 py-0.5 rounded-full">${chatItem.unread}</span>` : ''}
                         </div>
                     </div>
                 `;
@@ -680,12 +957,19 @@
             });
         }
 
-        function selectChat(id) {
-            activeContactId = id;
-            const contact = contacts.find(c => c.id === id);
-            if (!contact) return;
+        function getActiveChatEntity() {
+            if (!activeChatId) return null;
+            if (activeChatIsGroup) return groups.find(g => g.id === activeChatId);
+            return contacts.find(c => c.id === activeChatId);
+        }
 
-            contact.unread = 0;
+        function selectChat(id, isGroup = false) {
+            activeChatId = id;
+            activeChatIsGroup = isGroup;
+            const chatEntity = getActiveChatEntity();
+            if (!chatEntity) return;
+
+            chatEntity.unread = 0;
             renderContactList();
 
             // Responsive mobile toggle
@@ -697,17 +981,24 @@
             document.getElementById('active-chat-container').classList.remove('hidden');
 
             // Update Header
-            document.getElementById('chat-header-avatar').src = contact.avatar;
-            document.getElementById('chat-header-name').textContent = contact.alias;
-            document.getElementById('chat-header-code-badge').textContent = contact.code;
-            document.getElementById('chat-header-status').textContent = contact.online ? 'online' : 'terakhir dilihat hari ini';
-            document.getElementById('chat-header-status').className = contact.online ? 'text-xs text-[#00a884]' : 'text-xs text-[#8696a0]';
+            document.getElementById('chat-header-avatar').src = chatEntity.avatar;
+            document.getElementById('chat-header-name').textContent = chatEntity.alias;
+            document.getElementById('chat-header-code-badge').textContent = isGroup ? `${chatEntity.members.length} Anggota` : chatEntity.code;
+            
+            if (isGroup) {
+                document.getElementById('chat-header-status').textContent = chatEntity.members.join(', ');
+                document.getElementById('chat-header-status').className = 'text-xs text-[#8696a0] truncate max-w-[200px] sm:max-w-md';
+            } else {
+                document.getElementById('chat-header-status').textContent = chatEntity.online ? 'online • terhubung langsung' : 'terakhir dilihat hari ini';
+                document.getElementById('chat-header-status').className = chatEntity.online ? 'text-xs text-[#00a884]' : 'text-xs text-[#8696a0]';
+            }
 
             renderMessages();
         }
 
         function backToSidebar() {
-            activeContactId = null;
+            activeChatId = null;
+            activeChatIsGroup = false;
             document.getElementById('sidebar').classList.remove('hidden');
             document.getElementById('chat-area').classList.add('hidden');
             document.getElementById('chat-area').classList.remove('flex');
@@ -717,21 +1008,30 @@
         // ==================== MESSAGES RENDERING & SENDING ====================
         function renderMessages() {
             const feed = document.getElementById('messages-feed');
-            const contact = contacts.find(c => c.id === activeContactId);
-            if (!contact) return;
+            const chatEntity = getActiveChatEntity();
+            if (!chatEntity) return;
+
+            const bannerText = chatEntity.isGroup
+                ? `👥 Grup <strong class="text-[#00a884]">${escapeHTML(chatEntity.alias)}</strong> • Anggota: <span class="font-mono">${escapeHTML(chatEntity.members.join(', '))}</span>`
+                : `🔒 Terhubung langsung dengan kode <strong class="font-mono text-[#00a884]">${escapeHTML(chatEntity.code)}</strong>. Pesan tersinkronisasi antar perangkat.`;
 
             feed.innerHTML = `
                 <div class="flex justify-center my-2">
-                    <span class="bg-[#182229] text-[#8696a0] text-[11px] px-3 py-1.5 rounded-lg shadow text-center">
-                        🔒 Terhubung dengan kode <strong class="font-mono text-[#00a884]">${contact.code}</strong>. Pesan bersifat privat.
+                    <span class="bg-[#182229] text-[#8696a0] text-[11px] px-3 py-1.5 rounded-lg shadow text-center max-w-md">
+                        ${bannerText}
                     </span>
                 </div>
             `;
 
-            contact.messages.forEach(msg => {
+            chatEntity.messages.forEach(msg => {
                 const isMe = msg.sender === 'me';
                 const wrapper = document.createElement('div');
                 wrapper.className = `flex ${isMe ? 'justify-end' : 'justify-start'}`;
+
+                // Show sender code badge inside group chats for incoming messages
+                const senderLabelHTML = (chatEntity.isGroup && !isMe)
+                    ? `<span class="text-[11px] font-mono font-semibold text-[#00a884] block mb-0.5">${escapeHTML(msg.senderCode || 'Anggota')}</span>`
+                    : '';
 
                 let contentHTML = '';
                 if (msg.type === 'text') {
@@ -777,6 +1077,7 @@
                 const isSticker = msg.type === 'sticker';
                 wrapper.innerHTML = `
                     <div class="${isSticker ? 'bg-transparent' : (isMe ? 'bubble-out' : 'bubble-in')} px-3 py-2 max-w-[80%] sm:max-w-[65%] shadow relative">
+                        ${senderLabelHTML}
                         ${contentHTML}
                         <div class="flex items-center justify-end gap-1 mt-1">
                             <span class="text-[10px] text-[#8696a0]">${msg.time}</span>
@@ -792,7 +1093,8 @@
         }
 
         function escapeHTML(str) {
-            return str.replace(/[&<>'"]/g, tag => ({
+            if (!str) return '';
+            return String(str).replace(/[&<>'"]/g, tag => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
             }[tag]));
         }
@@ -808,20 +1110,56 @@
             }
         }
 
-        function pushMessage(msgObj) {
-            const contact = contacts.find(c => c.id === activeContactId);
-            if (!contact) return;
+        async function pushMessage(msgObj) {
+            const chatEntity = getActiveChatEntity();
+            if (!chatEntity) return;
 
-            contact.messages.push({
-                id: 'm' + Date.now(),
-                sender: 'me',
-                time: getCurrentTime(),
-                ...msgObj
-            });
+            const timeStr = getCurrentTime();
+            const targetId = chatEntity.isGroup ? chatEntity.id : chatEntity.code;
 
-            renderMessages();
-            renderContactList();
-            simulateAutoReply(contact, msgObj);
+            // If chatting with built-in demo bot, simulate reply locally
+            if (!chatEntity.isGroup && chatEntity.code === 'User12456') {
+                chatEntity.messages.push({
+                    id: 'm' + Date.now(),
+                    sender: 'me',
+                    senderCode: myProfile.code,
+                    time: timeStr,
+                    ...msgObj
+                });
+                renderMessages();
+                renderContactList();
+                simulateAutoReply(chatEntity, msgObj);
+                return;
+            }
+
+            // Send real-time message to Cloud Firestore for real friends & groups!
+            if (db && currentUser) {
+                try {
+                    const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', 'codechat_messages');
+                    await addDoc(msgsCol, {
+                        from: myProfile.code,
+                        to: targetId,
+                        isGroup: !!chatEntity.isGroup,
+                        time: timeStr,
+                        timestamp: Date.now(),
+                        ...msgObj
+                    });
+                } catch (err) {
+                    console.error("Failed to send message:", err);
+                    showToast('Gagal mengirim pesan, coba lagi.');
+                }
+            } else {
+                // Fallback local push
+                chatEntity.messages.push({
+                    id: 'm' + Date.now(),
+                    sender: 'me',
+                    senderCode: myProfile.code,
+                    time: timeStr,
+                    ...msgObj
+                });
+                renderMessages();
+                renderContactList();
+            }
         }
 
         function sendTextMessage() {
@@ -834,50 +1172,153 @@
             pushMessage({ type: 'text', content: text });
         }
 
-        // Simulated Reply from Contact
+        // Simulated Reply from Demo Bot Only
         function simulateAutoReply(contact, userMsg) {
             const statusEl = document.getElementById('chat-header-status');
             setTimeout(() => {
-                if (activeContactId === contact.id) {
+                if (activeChatId === contact.id) {
                     statusEl.textContent = 'sedang mengetik...';
                 }
             }, 600);
 
             setTimeout(() => {
-                let reply = { type: 'text', content: 'Pesan diterima! 👍' };
-                if (userMsg.type === 'sticker') {
-                    reply = { type: 'sticker', content: '😂' };
-                } else if (userMsg.type === 'voice') {
-                    reply = { type: 'text', content: 'Suaramu terdengar jelas sekali!' };
-                } else if (userMsg.type === 'image') {
-                    reply = { type: 'text', content: 'Wah keren fotonya! 📸' };
-                } else if (userMsg.type === 'document') {
-                    reply = { type: 'text', content: `Dokumen "${userMsg.fileName}" sudah saya unduh.` };
-                } else {
-                    const replies = [
-                        'Oke siap, noted!',
-                        `Halo dari ${contact.code}! Ada yang bisa dibantu?`,
-                        'Menarik juga ide itu 🔥',
-                        'Setuju banget!'
-                    ];
-                    reply = { type: 'text', content: replies[Math.floor(Math.random() * replies.length)] };
-                }
+                let reply = { type: 'text', content: `Pesan diterima dari ${myProfile.code}! 👍` };
+                if (userMsg.type === 'sticker') reply = { type: 'sticker', content: '😂' };
+                else if (userMsg.type === 'voice') reply = { type: 'text', content: 'Suaramu terdengar jelas sekali!' };
+                else if (userMsg.type === 'image') reply = { type: 'text', content: 'Wah keren fotonya! 📸' };
+                else if (userMsg.type === 'document') reply = { type: 'text', content: `Dokumen "${userMsg.fileName}" sudah saya unduh.` };
 
                 contact.messages.push({
                     id: 'm' + Date.now(),
                     sender: 'them',
+                    senderCode: contact.code,
                     time: getCurrentTime(),
                     ...reply
                 });
 
-                if (activeContactId === contact.id) {
-                    statusEl.textContent = contact.online ? 'online' : 'terakhir dilihat hari ini';
+                if (activeChatId === contact.id) {
+                    statusEl.textContent = 'online • terhubung langsung';
                     renderMessages();
                 } else {
                     contact.unread += 1;
                 }
                 renderContactList();
-            }, 1800);
+            }, 1400);
+        }
+
+        // ==================== GROUP CHAT FEATURES ====================
+        function openCreateGroupModal() {
+            document.getElementById('new-group-name').value = '';
+            document.getElementById('new-group-members').value = '';
+            document.getElementById('group-modal-my-code').textContent = myProfile.code;
+            document.getElementById('modal-create-group').classList.remove('hidden');
+        }
+
+        async function createNewGroup() {
+            const name = document.getElementById('new-group-name').value.trim();
+            const rawMembers = document.getElementById('new-group-members').value.trim();
+
+            if (!name) {
+                showToast('Masukkan nama grup terlebih dahulu!');
+                return;
+            }
+
+            const parsedCodes = rawMembers
+                ? rawMembers.split(',').map(s => s.trim()).filter(Boolean)
+                : [];
+            
+            const membersSet = new Set([myProfile.code, ...parsedCodes]);
+            const membersList = Array.from(membersSet);
+            const groupCode = 'GRP-' + Math.floor(1000 + Math.random() * 9000);
+
+            if (db && currentUser) {
+                try {
+                    const groupsCol = collection(db, 'artifacts', appId, 'public', 'data', 'codechat_groups');
+                    const docRef = await addDoc(groupsCol, {
+                        name: name,
+                        groupCode: groupCode,
+                        members: membersList,
+                        createdBy: myProfile.code,
+                        createdAt: Date.now()
+                    });
+                    closeModal('modal-create-group');
+                    showToast(`Grup "${name}" berhasil dibuat!`);
+                    setTimeout(() => selectChat(docRef.id, true), 400);
+                } catch (err) {
+                    console.error("Create group error:", err);
+                    showToast('Gagal membuat grup.');
+                }
+            }
+        }
+
+        function openGroupInfoModal() {
+            const group = groups.find(g => g.id === activeChatId);
+            if (!group) return;
+
+            document.getElementById('group-info-avatar').src = group.avatar;
+            document.getElementById('group-info-name').textContent = group.alias;
+            document.getElementById('group-info-id').textContent = group.code;
+            document.getElementById('group-member-count').textContent = group.members.length;
+            document.getElementById('add-member-code-input').value = '';
+
+            const listEl = document.getElementById('group-members-list');
+            listEl.innerHTML = group.members.map(mCode => `
+                <div class="flex items-center justify-between bg-[#111b21] px-3 py-2 rounded-lg">
+                    <div class="flex items-center gap-2">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(mCode)}&backgroundColor=00a884" class="w-7 h-7 rounded-full">
+                        <span class="text-xs font-mono text-[#e9edef]">${escapeHTML(mCode)}</span>
+                    </div>
+                    ${mCode === myProfile.code ? '<span class="text-[10px] bg-[#00a884]/20 text-[#00a884] px-2 py-0.5 rounded font-semibold">Anda</span>' : ''}
+                </div>
+            `).join('');
+
+            document.getElementById('modal-group-info').classList.remove('hidden');
+        }
+
+        async function addMemberToActiveGroup() {
+            const group = groups.find(g => g.id === activeChatId);
+            const newCode = document.getElementById('add-member-code-input').value.trim();
+            if (!group || !newCode) return;
+
+            if (group.members.includes(newCode)) {
+                showToast('Kode tersebut sudah ada di dalam grup!');
+                return;
+            }
+
+            if (db && currentUser) {
+                try {
+                    const gRef = doc(db, 'artifacts', appId, 'public', 'data', 'codechat_groups', group.id);
+                    await updateDoc(gRef, {
+                        members: arrayUnion(newCode)
+                    });
+                    document.getElementById('add-member-code-input').value = '';
+                    showToast(`${newCode} ditambahkan ke grup!`);
+                    setTimeout(openGroupInfoModal, 300);
+                } catch (err) {
+                    console.error("Add member error:", err);
+                }
+            }
+        }
+
+        async function leaveActiveGroup() {
+            const group = groups.find(g => g.id === activeChatId);
+            if (!group) return;
+
+            if (db && currentUser) {
+                try {
+                    const gRef = doc(db, 'artifacts', appId, 'public', 'data', 'codechat_groups', group.id);
+                    await updateDoc(gRef, {
+                        members: arrayRemove(myProfile.code)
+                    });
+                    closeModal('modal-group-info');
+                    backToSidebar();
+                    document.getElementById('active-chat-container').classList.add('hidden');
+                    document.getElementById('empty-chat-state').classList.remove('hidden');
+                    showToast('Anda keluar dari grup.');
+                } catch (err) {
+                    console.error("Leave group error:", err);
+                }
+            }
         }
 
         // ==================== STICKERS & ATTACHMENTS ====================
@@ -997,28 +1438,48 @@
                 showToast('Masukkan kode pengguna terlebih dahulu!');
                 return;
             }
+            if (code === myProfile.code) {
+                showToast('Itu kode perangkat Anda sendiri!');
+                return;
+            }
 
+            const existing = contacts.find(c => c.code === code);
+            if (existing) {
+                if (alias) existing.alias = alias;
+                closeModal('modal-add-contact');
+                renderContactList();
+                selectChat(existing.id, false);
+                showToast('Kontak sudah ada, membuka obrolan...');
+                return;
+            }
+
+            const cloudUser = cloudUsersMap[code];
             const newContact = {
-                id: 'c' + Date.now(),
+                id: 'c_' + code,
+                isGroup: false,
                 code: code,
                 alias: alias || code,
-                bio: 'Pengguna baru CodeChat',
-                avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(code)}&backgroundColor=00a884`,
+                bio: cloudUser?.bio || 'Pengguna CodeChat',
+                avatar: cloudUser?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(code)}&backgroundColor=00a884`,
                 online: true,
                 unread: 0,
-                status: null,
+                status: cloudUser?.status || null,
                 messages: []
             };
 
             contacts.unshift(newContact);
             closeModal('modal-add-contact');
-            renderContactList();
-            selectChat(newContact.id);
+            processIncomingCloudMessages();
+            selectChat(newContact.id, false);
             showToast(`Kontak ${newContact.alias} ditambahkan!`);
         }
 
         function openContactInfoModal() {
-            const contact = contacts.find(c => c.id === activeContactId);
+            if (activeChatIsGroup) {
+                openGroupInfoModal();
+                return;
+            }
+            const contact = contacts.find(c => c.id === activeChatId);
             if (!contact) return;
 
             document.getElementById('info-avatar').src = contact.avatar;
@@ -1029,7 +1490,7 @@
         }
 
         function saveContactAlias() {
-            const contact = contacts.find(c => c.id === activeContactId);
+            const contact = contacts.find(c => c.id === activeChatId);
             if (!contact) return;
 
             const newAlias = document.getElementById('edit-contact-alias').value.trim();
@@ -1043,7 +1504,7 @@
         }
 
         function deleteCurrentContact() {
-            const idx = contacts.findIndex(c => c.id === activeContactId);
+            const idx = contacts.findIndex(c => c.id === activeChatId);
             if (idx > -1) {
                 contacts.splice(idx, 1);
                 closeModal('modal-contact-info');
@@ -1094,7 +1555,7 @@
             showToast('Kode Anda disalin ke papan klip!');
         }
 
-        function saveProfile() {
+        async function saveProfile() {
             const newCode = document.getElementById('input-my-code').value.trim();
             const newBio = document.getElementById('input-my-bio').value.trim();
             const newAvatar = document.getElementById('drawer-avatar').src;
@@ -1108,13 +1569,12 @@
             myProfile.bio = newBio || 'Ada untuk mengobrol!';
             myProfile.avatar = newAvatar;
 
-            document.getElementById('my-code-display').textContent = myProfile.code;
-            document.getElementById('my-bio-preview').textContent = myProfile.bio;
-            document.getElementById('my-avatar').src = myProfile.avatar;
-            document.getElementById('status-my-avatar').src = myProfile.avatar;
+            updateMyProfileUI();
+            await syncMyPresenceToCloud();
+            processIncomingCloudMessages();
 
             closeProfileDrawer();
-            showToast('Profil berhasil diperbarui!');
+            showToast('Profil & kode diperbarui!');
         }
 
         // ==================== STATUS UPDATES ====================
@@ -1135,8 +1595,8 @@
                 <div onclick="viewStatus('${c.id}')" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#202c33] cursor-pointer transition">
                     <img src="${c.avatar}" class="w-12 h-12 rounded-full object-cover p-0.5 border-2 border-[#00a884]">
                     <div>
-                        <h4 class="font-semibold text-sm text-[#e9edef]">${c.alias}</h4>
-                        <p class="text-xs text-[#8696a0]">${c.status.time}</p>
+                        <h4 class="font-semibold text-sm text-[#e9edef]">${escapeHTML(c.alias)}</h4>
+                        <p class="text-xs text-[#8696a0]">${escapeHTML(c.status.time)}</p>
                     </div>
                 </div>
             `).join('');
@@ -1169,7 +1629,7 @@
             reader.readAsDataURL(file);
         }
 
-        function publishStatus() {
+        async function publishStatus() {
             const text = document.getElementById('status-text-input').value.trim();
             if (!text && !tempStatusImage) {
                 showToast('Tulis teks atau pilih foto untuk status!');
@@ -1185,6 +1645,7 @@
 
             closeModal('modal-create-status');
             renderStatusList();
+            await syncMyPresenceToCloud();
             showToast('Status berhasil dipublikasikan!');
         }
 
@@ -1224,7 +1685,6 @@
 
             document.getElementById('overlay-status-viewer').classList.remove('hidden');
 
-            // Progress Bar Animation (4 seconds)
             const bar = document.getElementById('status-progress-bar');
             bar.style.width = '0%';
             clearInterval(statusViewerTimer);
@@ -1245,12 +1705,14 @@
 
         // ==================== VOICE & VIDEO CALLS ====================
         function startCall(type) {
-            const contact = contacts.find(c => c.id === activeContactId);
-            if (!contact) return;
+            const chatEntity = getActiveChatEntity();
+            if (!chatEntity) return;
 
-            document.getElementById('call-type-badge').textContent = type === 'video' ? 'PANGGILAN VIDEO' : 'PANGGILAN SUARA';
-            document.getElementById('call-target-name').textContent = contact.alias;
-            document.getElementById('call-target-avatar').src = contact.avatar;
+            document.getElementById('call-type-badge').textContent = type === 'video'
+                ? (chatEntity.isGroup ? 'PANGGILAN VIDEO GRUP' : 'PANGGILAN VIDEO')
+                : (chatEntity.isGroup ? 'PANGGILAN SUARA GRUP' : 'PANGGILAN SUARA');
+            document.getElementById('call-target-name').textContent = chatEntity.alias;
+            document.getElementById('call-target-avatar').src = chatEntity.avatar;
             document.getElementById('call-status-text').textContent = 'Memanggil...';
 
             if (type === 'video') {
@@ -1262,7 +1724,6 @@
 
             document.getElementById('overlay-call').classList.remove('hidden');
 
-            S
             setTimeout(() => {
                 if (document.getElementById('overlay-call').classList.contains('hidden')) return;
                 callSeconds = 0;
@@ -1291,6 +1752,23 @@
             document.getElementById('overlay-call').classList.add('hidden');
             showToast('Panggilan berakhir');
         }
+
+        // Expose functions to global window for inline HTML handlers
+        Object.assign(window, {
+            switchTab, openProfileDrawer, closeProfileDrawer, generateRandomUserCode,
+            randomizeAvatar, handleAvatarUpload, copyMyCode, saveProfile,
+            openAddContactModal, fillRandomCodeForNewContact, addNewContact,
+            openContactInfoModal, saveContactAlias, deleteCurrentContact,
+            openCreateGroupModal, createNewGroup, openGroupInfoModal,
+            addMemberToActiveGroup, leaveActiveGroup,
+            selectChat, backToSidebar, renderContactList,
+            sendTextMessage, toggleMicSendButton, toggleStickerDrawer, sendSticker,
+            toggleAttachmentMenu, handleSendFile, startVoiceRecording,
+            cancelVoiceRecording, sendVoiceRecording, playSimulatedVN,
+            openCreateStatusModal, cycleStatusColor, handleStatusImageUpload,
+            publishStatus, viewStatus, closeStatusViewer,
+            startCall, toggleCallMute, toggleCallSpeaker, endCall, closeModal
+        });
     </script>
 </body>
 </html>
