@@ -69,9 +69,18 @@
             0%, 100% { height: 6px; }
             50% { height: 18px; }
         }
+        /* Fix mobile dynamic viewport height so bottom input never gets cut off */
+        .app-viewport {
+            height: 100vh;
+            height: 100dvh;
+        }
+        /* Safe area padding for mobile bottom bar */
+        .safe-bottom {
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        }
     </style>
 </head>
-<body class="h-screen w-screen flex items-center justify-center antialiased select-none">
+<body class="app-viewport w-screen flex items-center justify-center antialiased select-none overflow-hidden">
 
     <!-- Main Container -->
     <div id="app" class="w-full h-full max-w-[1600px] bg-[#111b21] flex overflow-hidden shadow-2xl relative">
@@ -80,42 +89,56 @@
         <aside id="sidebar" class="w-full md:w-[380px] lg:w-[420px] h-full bg-[#111b21] border-r border-[#222d34] flex flex-col z-20 transition-transform duration-300">
             
             <!-- Sidebar Header -->
-            <header class="h-16 bg-[#202c33] px-4 flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-3 cursor-pointer" onclick="openProfileDrawer()">
-                    <img id="my-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=User88291&backgroundColor=00a884" alt="Profil" class="w-10 h-10 rounded-full object-cover border border-[#00a884]">
-                    <div>
+            <header class="h-16 bg-[#202c33] px-3 sm:px-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="openProfileDrawer()">
+                    <img id="my-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=User88291&backgroundColor=00a884" alt="Profil" class="w-10 h-10 rounded-full object-cover border border-[#00a884] shrink-0">
+                    <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
-                            <span id="my-code-display" class="font-semibold text-sm text-[#e9edef]">User88291</span>
-                            <span class="text-[10px] bg-[#00a884]/20 text-[#00a884] px-1.5 py-0.5 rounded font-mono">SAYA</span>
+                            <span id="my-code-display" class="font-semibold text-sm text-[#e9edef] truncate">User88291</span>
+                            <span class="text-[10px] bg-[#00a884]/20 text-[#00a884] px-1.5 py-0.5 rounded font-mono shrink-0">SAYA</span>
                         </div>
-                        <p id="my-bio-preview" class="text-xs text-[#8696a0] truncate max-w-[160px]">Ada untuk mengobrol!</p>
+                        <p id="my-bio-preview" class="text-xs text-[#8696a0] truncate max-w-[130px] sm:max-w-[160px]">Ada untuk mengobrol!</p>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-1 text-[#aebac1]">
-                    <button onclick="switchTab('status')" title="Status" class="p-2.5 rounded-full hover:bg-[#374248] transition relative">
-                        <i data-lucide="circle-dashed" class="w-5 h-5"></i>
-                        <span id="status-dot" class="w-2 h-2 bg-[#00a884] rounded-full absolute top-2 right-2"></span>
+                <div class="flex items-center gap-0.5 sm:gap-1 text-[#aebac1] shrink-0">
+                    <button id="btn-notif-perm" onclick="requestNotificationPermission()" title="Aktifkan Notifikasi Latar Belakang" class="p-2 rounded-full hover:bg-[#374248] transition relative text-amber-400">
+                        <i data-lucide="bell-ring" class="w-5 h-5"></i>
+                        <span id="notif-badge-dot" class="w-2 h-2 bg-amber-400 rounded-full absolute top-1.5 right-1.5 animate-ping"></span>
                     </button>
-                    <button onclick="openCreateGroupModal()" title="Buat Grup Baru" class="p-2.5 rounded-full hover:bg-[#374248] transition">
+                    <button onclick="openCreateGroupModal()" title="Buat Grup Baru" class="p-2 rounded-full hover:bg-[#374248] transition">
                         <i data-lucide="users" class="w-5 h-5"></i>
                     </button>
-                    <button onclick="openAddContactModal()" title="Tambah Kontak Kode" class="p-2.5 rounded-full hover:bg-[#374248] transition">
+                    <button onclick="openAddContactModal()" title="Tambah Kontak Kode" class="p-2 rounded-full hover:bg-[#374248] transition">
                         <i data-lucide="user-plus" class="w-5 h-5"></i>
                     </button>
-                    <button onclick="openProfileDrawer()" title="Pengaturan Profil" class="p-2.5 rounded-full hover:bg-[#374248] transition">
+                    <button onclick="openProfileDrawer()" title="Pengaturan Profil" class="p-2 rounded-full hover:bg-[#374248] transition">
                         <i data-lucide="settings" class="w-5 h-5"></i>
                     </button>
                 </div>
             </header>
 
+            <!-- Notification Permission Banner (Shown if not yet granted) -->
+            <div id="notif-banner" class="bg-[#182229] border-b border-[#222d34] px-4 py-2.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-full bg-[#00a884]/20 text-[#00a884] flex items-center justify-center shrink-0">
+                        <i data-lucide="bell" class="w-4 h-4"></i>
+                    </div>
+                    <p class="text-[11px] text-[#e9edef] leading-tight">Aktifkan notifikasi agar pesan muncul saat layar mati / main game.</p>
+                </div>
+                <button onclick="requestNotificationPermission()" class="bg-[#00a884] hover:bg-[#008f72] text-[#111b21] text-[11px] font-bold px-2.5 py-1.5 rounded-lg shrink-0 transition">
+                    Aktifkan
+                </button>
+            </div>
+
             <!-- Navigation Tabs (Chat vs Status) -->
-            <div class="flex border-b border-[#222d34] bg-[#111b21] text-xs font-semibold">
+            <div class="flex border-b border-[#222d34] bg-[#111b21] text-xs font-semibold shrink-0">
                 <button id="tab-chats" onclick="switchTab('chats')" class="flex-1 py-3 text-[#00a884] border-b-2 border-[#00a884] flex items-center justify-center gap-2 transition">
                     <i data-lucide="message-square" class="w-4 h-4"></i> OBROLAN
                 </button>
-                <button id="tab-status" onclick="switchTab('status')" class="flex-1 py-3 text-[#8696a0] hover:text-[#e9edef] flex items-center justify-center gap-2 transition">
+                <button id="tab-status" onclick="switchTab('status')" class="flex-1 py-3 text-[#8696a0] hover:text-[#e9edef] flex items-center justify-center gap-2 transition relative">
                     <i data-lucide="disc" class="w-4 h-4"></i> STATUS
+                    <span id="status-dot" class="w-2 h-2 bg-[#00a884] rounded-full"></span>
                 </button>
             </div>
 
@@ -217,7 +240,7 @@
         </aside>
 
         <!-- ==================== RIGHT MAIN CHAT AREA ==================== -->
-        <main id="chat-area" class="hidden md:flex flex-1 h-full flex-col bg-[#0b141a] relative">
+        <main id="chat-area" class="hidden md:flex flex-1 h-full min-h-0 flex-col bg-[#0b141a] relative overflow-hidden">
             
             <!-- Empty State (When no chat selected on desktop) -->
             <div id="empty-chat-state" class="flex-1 flex flex-col items-center justify-center p-8 text-center bg-[#222e35] border-b-4 border-[#00a884]">
@@ -226,49 +249,49 @@
                 </div>
                 <h1 class="text-2xl font-light text-[#e9edef] mb-2">CodeChat Web</h1>
                 <p class="text-sm text-[#8696a0] max-w-md leading-relaxed">
-                    Kirim dan terima pesan secara instan menggunakan identitas kode unik seperti <span class="font-mono text-[#00a884]">User12456</span>. Pilih kontak di sebelah kiri atau tambahkan kode baru untuk memulai.
+                    Kirim dan terima pesan secara instan menggunakan identitas kode unik tetap per perangkat. Pilih kontak di sebelah kiri atau tambahkan kode teman untuk memulai.
                 </p>
             </div>
 
             <!-- Active Chat Container -->
-            <div id="active-chat-container" class="hidden flex-1 flex flex-col h-full">
+            <div id="active-chat-container" class="hidden flex-1 flex flex-col h-full min-h-0 overflow-hidden">
                 
                 <!-- Chat Header -->
-                <header class="h-16 bg-[#202c33] px-4 flex items-center justify-between shrink-0 border-b border-[#222d34] z-10">
-                    <div class="flex items-center gap-3">
-                        <button onclick="backToSidebar()" class="md:hidden p-1.5 -ml-2 rounded-full hover:bg-[#374248] text-[#aebac1]">
+                <header class="h-16 bg-[#202c33] px-3 sm:px-4 flex items-center justify-between shrink-0 border-b border-[#222d34] z-10">
+                    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                        <button onclick="backToSidebar()" class="md:hidden p-1.5 -ml-1 rounded-full hover:bg-[#374248] text-[#aebac1] shrink-0">
                             <i data-lucide="arrow-left" class="w-5 h-5"></i>
                         </button>
-                        <img id="chat-header-avatar" src="" alt="" class="w-10 h-10 rounded-full object-cover cursor-pointer" onclick="openContactInfoModal()">
-                        <div class="cursor-pointer" onclick="openContactInfoModal()">
+                        <img id="chat-header-avatar" src="" alt="" class="w-10 h-10 rounded-full object-cover cursor-pointer shrink-0" onclick="openContactInfoModal()">
+                        <div class="cursor-pointer min-w-0" onclick="openContactInfoModal()">
                             <div class="flex items-center gap-2">
-                                <h3 id="chat-header-name" class="font-semibold text-sm text-[#e9edef]">User12456</h3>
-                                <span id="chat-header-code-badge" class="text-[11px] font-mono bg-[#111b21] text-[#8696a0] px-1.5 py-0.5 rounded">User12456</span>
+                                <h3 id="chat-header-name" class="font-semibold text-sm text-[#e9edef] truncate">User12456</h3>
+                                <span id="chat-header-code-badge" class="text-[11px] font-mono bg-[#111b21] text-[#8696a0] px-1.5 py-0.5 rounded shrink-0">User12456</span>
                             </div>
-                            <p id="chat-header-status" class="text-xs text-[#00a884]">online</p>
+                            <p id="chat-header-status" class="text-xs text-[#00a884] truncate">online</p>
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-1 sm:gap-2 text-[#aebac1]">
-                        <button onclick="startCall('video')" title="Panggilan Video" class="p-2.5 rounded-full hover:bg-[#374248] transition">
+                    <div class="flex items-center gap-0.5 sm:gap-2 text-[#aebac1] shrink-0">
+                        <button onclick="startCall('video')" title="Panggilan Video" class="p-2 sm:p-2.5 rounded-full hover:bg-[#374248] transition">
                             <i data-lucide="video" class="w-5 h-5"></i>
                         </button>
-                        <button onclick="startCall('voice')" title="Panggilan Suara" class="p-2.5 rounded-full hover:bg-[#374248] transition">
+                        <button onclick="startCall('voice')" title="Panggilan Suara" class="p-2 sm:p-2.5 rounded-full hover:bg-[#374248] transition">
                             <i data-lucide="phone" class="w-5 h-5"></i>
                         </button>
-                        <button onclick="openContactInfoModal()" title="Info & Pengaturan Obrolan" class="p-2.5 rounded-full hover:bg-[#374248] transition">
+                        <button onclick="openContactInfoModal()" title="Info & Pengaturan Obrolan" class="p-2 sm:p-2.5 rounded-full hover:bg-[#374248] transition">
                             <i data-lucide="more-vertical" class="w-5 h-5"></i>
                         </button>
                     </div>
                 </header>
 
                 <!-- Messages Feed -->
-                <div id="messages-feed" class="flex-1 overflow-y-auto p-4 sm:px-8 space-y-3 chat-bg">
+                <div id="messages-feed" class="flex-1 min-h-0 overflow-y-auto p-3 sm:px-8 space-y-3 chat-bg">
                     <!-- Messages injected here -->
                 </div>
 
                 <!-- Sticker Drawer (Collapsible) -->
-                <div id="sticker-drawer" class="hidden bg-[#202c33] border-t border-[#2a3942] p-3 h-48 overflow-y-auto">
+                <div id="sticker-drawer" class="hidden bg-[#202c33] border-t border-[#2a3942] p-3 h-44 shrink-0 overflow-y-auto">
                     <div class="flex items-center justify-between mb-2 px-1">
                         <span class="text-xs font-semibold text-[#8696a0]">STIKER EKSPRESI</span>
                         <button onclick="toggleStickerDrawer()" class="text-[#8696a0] hover:text-white">
@@ -281,7 +304,7 @@
                 </div>
 
                 <!-- Attachment Menu (Floating) -->
-                <div id="attachment-menu" class="hidden absolute bottom-16 left-4 bg-[#233138] border border-[#2a3942] rounded-2xl p-2 shadow-2xl z-20 flex flex-col gap-1 min-w-[180px]">
+                <div id="attachment-menu" class="hidden absolute bottom-20 left-4 bg-[#233138] border border-[#2a3942] rounded-2xl p-2 shadow-2xl z-30 flex flex-col gap-1 min-w-[180px]">
                     <label class="flex items-center gap-3 px-3 py-2.5 hover:bg-[#111b21] rounded-xl cursor-pointer transition">
                         <div class="w-8 h-8 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center">
                             <i data-lucide="image" class="w-4 h-4"></i>
@@ -298,40 +321,40 @@
                     </label>
                 </div>
 
-                <!-- Chat Input Bar -->
-                <footer class="min-h-[64px] bg-[#202c33] px-3 py-2 flex items-center gap-2 shrink-0">
+                <!-- Chat Input Bar (Always pinned at bottom on mobile & desktop) -->
+                <footer class="bg-[#202c33] px-2.5 sm:px-3 pt-2 safe-bottom flex items-center gap-1.5 sm:gap-2 shrink-0 border-t border-[#2a3942] z-20">
                     <!-- Normal Input Mode -->
-                    <div id="normal-input-controls" class="flex-1 flex items-center gap-2">
-                        <button onclick="toggleStickerDrawer()" title="Stiker" class="p-2 rounded-full text-[#8696a0] hover:text-[#e9edef] hover:bg-[#374248] transition">
-                            <i data-lucide="smile" class="w-6 h-6"></i>
+                    <div id="normal-input-controls" class="flex-1 flex items-center gap-1.5 sm:gap-2 min-w-0">
+                        <button onclick="toggleStickerDrawer()" title="Stiker" class="p-2 rounded-full text-[#8696a0] hover:text-[#e9edef] hover:bg-[#374248] transition shrink-0">
+                            <i data-lucide="smile" class="w-5 h-5 sm:w-6 sm:h-6"></i>
                         </button>
-                        <button onclick="toggleAttachmentMenu()" title="Lampirkan Foto / Dokumen" class="p-2 rounded-full text-[#8696a0] hover:text-[#e9edef] hover:bg-[#374248] transition">
+                        <button onclick="toggleAttachmentMenu()" title="Lampirkan Foto / Dokumen" class="p-2 rounded-full text-[#8696a0] hover:text-[#e9edef] hover:bg-[#374248] transition shrink-0">
                             <i data-lucide="paperclip" class="w-5 h-5"></i>
                         </button>
                         
-                        <input id="message-input" type="text" onkeydown="if(event.key==='Enter') sendTextMessage()" oninput="toggleMicSendButton()" placeholder="Ketik pesan..." class="flex-1 bg-[#2a3942] text-sm text-[#e9edef] placeholder-[#8696a0] rounded-xl px-4 py-2.5 focus:outline-none">
+                        <input id="message-input" type="text" onkeydown="if(event.key==='Enter') sendTextMessage()" oninput="toggleMicSendButton()" onfocus="scrollMessagesToBottom()" placeholder="Ketik pesan..." class="flex-1 min-w-0 bg-[#2a3942] text-base sm:text-sm text-[#e9edef] placeholder-[#8696a0] rounded-xl px-3.5 py-2.5 focus:outline-none">
 
-                        <button id="btn-mic" onclick="startVoiceRecording()" title="Rekam Pesan Suara (VN)" class="p-2.5 rounded-full bg-[#00a884] hover:bg-[#008f72] text-[#111b21] transition">
+                        <button id="btn-mic" onclick="startVoiceRecording()" title="Rekam Pesan Suara (VN)" class="p-2.5 rounded-full bg-[#00a884] hover:bg-[#008f72] text-[#111b21] transition shrink-0">
                             <i data-lucide="mic" class="w-5 h-5"></i>
                         </button>
-                        <button id="btn-send" onclick="sendTextMessage()" title="Kirim Pesan" class="hidden p-2.5 rounded-full bg-[#00a884] hover:bg-[#008f72] text-[#111b21] transition">
+                        <button id="btn-send" onclick="sendTextMessage()" title="Kirim Pesan" class="hidden p-2.5 rounded-full bg-[#00a884] hover:bg-[#008f72] text-[#111b21] transition shrink-0">
                             <i data-lucide="send" class="w-5 h-5"></i>
                         </button>
                     </div>
 
                     <!-- Voice Recording Mode -->
-                    <div id="recording-controls" class="hidden flex-1 flex items-center justify-between bg-[#2a3942] rounded-xl px-4 py-2">
-                        <div class="flex items-center gap-3">
+                    <div id="recording-controls" class="hidden flex-1 flex items-center justify-between bg-[#2a3942] rounded-xl px-3 py-2">
+                        <div class="flex items-center gap-2.5">
                             <span class="w-3 h-3 rounded-full bg-red-500 animate-ping"></span>
                             <span id="recording-timer" class="text-sm font-mono text-red-400 font-semibold">00:00</span>
-                            <span class="text-xs text-[#8696a0] hidden sm:inline">Merekam pesan suara...</span>
+                            <span class="text-xs text-[#8696a0] hidden sm:inline">Merekam suara...</span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button onclick="cancelVoiceRecording()" class="px-3 py-1 text-xs font-medium text-red-400 hover:bg-red-500/10 rounded-lg transition">
+                            <button onclick="cancelVoiceRecording()" class="px-2.5 py-1 text-xs font-medium text-red-400 hover:bg-red-500/10 rounded-lg transition">
                                 Batal
                             </button>
                             <button onclick="sendVoiceRecording()" class="px-3 py-1.5 bg-[#00a884] hover:bg-[#008f72] text-[#111b21] text-xs font-semibold rounded-lg flex items-center gap-1 transition">
-                                <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim VN
+                                <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim
                             </button>
                         </div>
                     </div>
@@ -596,9 +619,9 @@
         </div>
 
         <!-- Toast Notification -->
-        <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 bg-[#202c33] border border-[#00a884] text-[#e9edef] px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium z-[60] flex items-center gap-2">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-[#00a884]"></i>
-            <span id="toast-message">Berhasil disimpan!</span>
+        <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 bg-[#202c33] border border-[#00a884] text-[#e9edef] px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium z-[60] flex items-center gap-2 max-w-[90vw]">
+            <i data-lucide="bell-ring" class="w-4 h-4 text-[#00a884] shrink-0"></i>
+            <span id="toast-message" class="truncate">Berhasil disimpan!</span>
         </div>
 
     </div>
@@ -606,7 +629,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, updateDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ==================== FIREBASE SETUP ====================
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'codechat-live-app';
@@ -615,75 +638,320 @@
         let auth = null;
         let currentUser = null;
 
-        // ==================== STATE & UNIQUE DEVICE CODE ====================
-        // Generate random unique code per session/device so every phone gets a different code automatically
-        const randomDeviceCode = 'User' + Math.floor(10000 + Math.random() * 90000);
-
-        const myProfile = {
-            code: randomDeviceCode,
-            bio: 'Ada untuk mengobrol!',
-            avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${randomDeviceCode}&backgroundColor=00a884`,
-            status: {
-                text: `Halo! Saya aktif dengan kode ${randomDeviceCode} 🚀`,
-                bg: 'bg-emerald-700',
-                image: null,
-                time: 'Hari ini'
+        // ==================== PERSISTENT 1-DEVICE 1-ACCOUNT ====================
+        // Generate or retrieve a permanent hardware/browser fingerprint & cookie so 1 device keeps 1 permanent account
+        function getDeviceFingerprint() {
+            const raw = [
+                navigator.userAgent,
+                navigator.language,
+                screen.width + 'x' + screen.height,
+                screen.colorDepth,
+                Intl.DateTimeFormat().resolvedOptions().timeZone || 'ID'
+            ].join('|');
+            let hash = 0;
+            for (let i = 0; i < raw.length; i++) {
+                hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+                hash |= 0;
             }
+            return 'dev_' + Math.abs(hash).toString(36);
+        }
+
+        function getOrCreateDeviceCode() {
+            const cookieMatch = document.cookie.match(/(?:^|;\s*)codechat_device_id=([^;]+)/);
+            if (cookieMatch && cookieMatch[1]) {
+                return decodeURIComponent(cookieMatch[1]);
+            }
+            if (window.name && window.name.startsWith('User')) {
+                return window.name;
+            }
+            const generated = 'User' + Math.floor(10000 + Math.random() * 90000);
+            saveDeviceCodePersistently(generated);
+            return generated;
+        }
+
+        function saveDeviceCodePersistently(code) {
+            window.name = code;
+            const expires = new Date(Date.now() + 3650 * 24 * 60 * 60 * 1000).toUTCString();
+            document.cookie = `codechat_device_id=${encodeURIComponent(code)}; expires=${expires}; path=/; SameSite=Lax`;
+        }
+
+        const deviceFingerprint = getDeviceFingerprint();
+        const initialDeviceCode = getOrCreateDeviceCode();
+
+        // ==================== APPLICATION STATE ====================
+        let myProfile = {
+            code: initialDeviceCode,
+            bio: 'Ada untuk mengobrol!',
+            avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${initialDeviceCode}&backgroundColor=00a884`,
+            status: null
         };
 
-        const contacts = [
+        let contacts = [
             {
-                id: 'c1',
-                isGroup: false,
                 code: 'User12456',
-                alias: 'Bot Panduan (User12456)',
-                bio: 'Fokus berkarya, jangan lupa ngopi ☕',
-                avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User12456&backgroundColor=3b82f6',
+                alias: 'Kakak Kode',
+                avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User12456&backgroundColor=b6e3f4',
+                bio: 'Online terus buat ngechat!',
                 online: true,
-                unread: 1,
+                unread: 0,
                 status: {
-                    text: 'Selamat datang di CodeChat Real-Time! 💻🔥',
-                    bg: 'bg-indigo-700',
+                    text: 'Lagi mabar sambil ngoding 🚀',
                     image: null,
-                    time: 'Baru saja'
-                },
-                messages: [
-                    { id: 'm1', sender: 'them', senderCode: 'User12456', type: 'text', content: `Halo! Kode unik HP/perangkatmu sekarang adalah ${randomDeviceCode}. Bagikan ke temanmu agar bisa chat langsung!`, time: 'Sekarang' }
-                ]
+                    color: 'bg-emerald-700',
+                    time: '15 menit lalu'
+                }
+            },
+            {
+                code: 'User77402',
+                alias: '',
+                avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User77402&backgroundColor=ffd5dc',
+                bio: 'Kirim kode kamu kalau mau ngobrol.',
+                online: false,
+                unread: 0,
+                status: null
             }
         ];
 
-        const groups = [];
-        let allCloudMessages = [];
+        let groups = [];
         let cloudUsersMap = {};
-
-        const stickers = ['😀', '😂', '🥰', '😎', '🥳', '🤯', '😭', '😡', '👍', '👏', '🙌', '🔥', '🚀', '💯', '❤️', '🎉', '☕', '🍕', '🐱', '🐶', '🤖', '👻', '💎', '⚡'];
-        const statusColors = ['bg-emerald-700', 'bg-blue-700', 'bg-purple-700', 'bg-pink-700', 'bg-amber-700', 'bg-slate-800'];
-        let currentStatusColorIdx = 0;
-        let tempStatusImage = null;
-
-        let activeChatId = null; // Can be contact.id or group.id
+        let messagesByChat = {
+            'User12456': [
+                {
+                    id: 'm1',
+                    sender: 'User12456',
+                    type: 'text',
+                    content: 'Halo! Kode kamu udah ke-save otomatis nih. Coba kirim pesan atau tes notifnya!',
+                    time: 'Baru saja',
+                    timestamp: Date.now() - 60000
+                }
+            ]
+        };
+        let seenMessageIds = new Set(['m1']);
+        let activeChatId = null;
         let activeChatIsGroup = false;
+        let activeGroupInfoId = null;
+        let unreadTotalCount = 0;
+
+        // Recording & Call state
+        let mediaRecorder = null;
+        let audioChunks = [];
         let recordingInterval = null;
         let recordingSeconds = 0;
-        let callInterval = null;
+        let callTimerInterval = null;
         let callSeconds = 0;
         let isMuted = false;
-        let statusViewerTimer = null;
+        let isSpeakerOn = true;
 
-        // ==================== INITIALIZATION & REAL-TIME SYNC ====================
+        // Status creation state
+        const statusColors = ['bg-emerald-700', 'bg-indigo-700', 'bg-rose-700', 'bg-amber-700', 'bg-cyan-700'];
+        let currentStatusColorIdx = 0;
+        let pendingStatusImage = null;
+
+        // Sticker catalog
+        const stickers = ['😎', '🔥', '😂', '❤️', '🥳', '👍', '🙏', '🎮', '🚀', '✨', '🤩', '😴', '🤯', '🙌', '💯', '☕'];
+
+        // ==================== HELPER & UI UTILITIES ====================
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            if (!toast || !toastMsg) return;
+            toastMsg.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimeout);
+            window._toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3500);
+        }
+
+        function closeModal(modalId) {
+            const el = document.getElementById(modalId);
+            if (el) el.classList.add('hidden');
+        }
+
+        function formatTimeNow() {
+            const now = new Date();
+            return now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function getChatThreadId(codeA, codeB) {
+            return [codeA, codeB].sort().join('__');
+        }
+
+        function getContactDisplayName(code) {
+            const found = contacts.find(c => c.code === code);
+            if (found && found.alias && found.alias.trim()) return found.alias.trim();
+            if (cloudUsersMap[code] && cloudUsersMap[code].alias) return cloudUsersMap[code].alias;
+            return code;
+        }
+
+        function updateNotificationPermissionUI() {
+            const banner = document.getElementById('notif-banner');
+            const btn = document.getElementById('btn-notif-perm');
+            const dot = document.getElementById('notif-badge-dot');
+            if (!('Notification' in window)) return;
+
+            if (Notification.permission === 'granted') {
+                if (banner) banner.classList.add('hidden');
+                if (btn) {
+                    btn.classList.remove('text-amber-400');
+                    btn.classList.add('text-[#00a884]');
+                }
+                if (dot) dot.classList.add('hidden');
+            } else {
+                if (banner) banner.classList.remove('hidden');
+            }
+        }
+
+        function playNotificationDing() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1318.5, ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.36);
+            } catch (e) {
+                // Ignore audio autoplay block
+            }
+        }
+
+        async function requestNotificationPermission() {
+            if (!('Notification' in window)) {
+                showToast('Browser ini tidak mendukung notifikasi sistem.');
+                return;
+            }
+            try {
+                const permission = await Notification.requestPermission();
+                updateNotificationPermissionUI();
+                if (permission === 'granted') {
+                    playNotificationDing();
+                    showToast('Notifikasi latar belakang aktif! Pesan akan muncul saat main game atau layar mati.');
+                    new Notification('CodeChat Aktif', {
+                        body: `Akun ${myProfile.code} siap menerima notifikasi pesan real-time.`,
+                        icon: myProfile.avatar,
+                        tag: 'codechat-ready'
+                    });
+                } else if (permission === 'denied') {
+                    showToast('Izin notifikasi diblokir. Aktifkan lewat ikon gembok di bilah alamat Chrome.');
+                }
+            } catch (e) {
+                console.error('Notification permission error:', e);
+                showToast('Gagal meminta izin notifikasi.');
+            }
+        }
+
+        function triggerIncomingMessageNotification(title, body, icon, targetChatId, isGroup) {
+            playNotificationDing();
+            showToast(`${title}: ${body}`);
+
+            unreadTotalCount++;
+            document.title = `(${unreadTotalCount}) CodeChat - ${window.location.host || 'Pesan Baru'}`;
+
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    const siteOrigin = window.location.origin || 'CodeChat';
+                    const notif = new Notification(title, {
+                        body: `${body}\n• ${siteOrigin}`,
+                        icon: icon || myProfile.avatar,
+                        tag: `codechat-msg-${targetChatId}-${Date.now()}`,
+                        renotify: true,
+                        silent: false
+                    });
+                    notif.onclick = function () {
+                        window.focus();
+                        unreadTotalCount = 0;
+                        document.title = 'CodeChat - Pesan Instan Berbasis Kode';
+                        selectChat(targetChatId, isGroup);
+                        notif.close();
+                    };
+                } catch (e) {
+                    console.error('System notification error:', e);
+                }
+            }
+        }
+
+        function updateMyProfileUI() {
+            const myAvatar = document.getElementById('my-avatar');
+            const myCodeDisplay = document.getElementById('my-code-display');
+            const myBioPreview = document.getElementById('my-bio-preview');
+            const statusMyAvatar = document.getElementById('status-my-avatar');
+            const myStatusSubtext = document.getElementById('my-status-subtext');
+
+            if (myAvatar) myAvatar.src = myProfile.avatar;
+            if (myCodeDisplay) myCodeDisplay.textContent = myProfile.code;
+            if (myBioPreview) myBioPreview.textContent = myProfile.bio;
+            if (statusMyAvatar) statusMyAvatar.src = myProfile.avatar;
+            if (myStatusSubtext) {
+                myStatusSubtext.textContent = myProfile.status
+                    ? (myProfile.status.text || 'Pembaruan foto')
+                    : 'Ketuk untuk menambah pembaruan';
+            }
+        }
+
+        async function syncMyPresenceToCloud() {
+            if (!db || !currentUser) return;
+            try {
+                await setDoc(
+                    doc(db, 'artifacts', appId, 'public', 'data', 'codechat_users', myProfile.code),
+                    {
+                        code: myProfile.code,
+                        bio: myProfile.bio,
+                        avatar: myProfile.avatar,
+                        status: myProfile.status || null,
+                        deviceFingerprint,
+                        online: true,
+                        lastSeen: Date.now()
+                    },
+                    { merge: true }
+                );
+            } catch (e) {
+                console.error('Sync presence error:', e);
+            }
+        }
+
+        function bindViewportAndVisibilityListeners() {
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    unreadTotalCount = 0;
+                    document.title = 'CodeChat - Pesan Instan Berbasis Kode';
+                }
+            });
+
+            if (window.visualViewport) {
+                const handleViewportResize = () => {
+                    const appEl = document.getElementById('app');
+                    if (appEl && window.visualViewport) {
+                        appEl.style.height = `${window.visualViewport.height}px`;
+                        scrollMessagesToBottom();
+                    }
+                };
+                window.visualViewport.addEventListener('resize', handleViewportResize);
+            }
+        }
+
         async function initApp() {
-            lucide.createIcons();
             updateMyProfileUI();
-            renderContactList();
-            renderStatusList();
+            updateNotificationPermissionUI();
             renderStickerGrid();
+            renderContactList();
+            bindViewportAndVisibilityListeners();
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
 
             if (firebaseConfig) {
                 try {
-                    const app = initializeApp(firebaseConfig);
-                    auth = getAuth(app);
-                    db = getFirestore(app);
+                    const fbApp = initializeApp(firebaseConfig);
+                    auth = getAuth(fbApp);
+                    db = getFirestore(fbApp);
 
                     if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                         await signInWithCustomToken(auth, __initial_auth_token);
@@ -692,1083 +960,1090 @@
                     }
                     currentUser = auth.currentUser;
 
-                    if (currentUser) {
-                        await syncMyPresenceToCloud();
-                        listenToCloudUsers();
-                        listenToCloudMessages();
-                        listenToCloudGroups();
+                    // Load existing permanent device profile if stored in cloud
+                    const deviceDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'codechat_devices', deviceFingerprint);
+                    const deviceSnap = await getDoc(deviceDocRef);
+                    if (deviceSnap.exists() && deviceSnap.data().code) {
+                        const savedCode = deviceSnap.data().code;
+                        myProfile.code = savedCode;
+                        saveDeviceCodePersistently(savedCode);
+                        updateMyProfileUI();
+                    } else {
+                        await setDoc(deviceDocRef, {
+                            code: myProfile.code,
+                            deviceFingerprint,
+                            updatedAt: Date.now()
+                        }, { merge: true });
                     }
-                } catch (err) {
-                    console.error("Cloud sync error:", err);
+
+                    const userDocSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'codechat_users', myProfile.code));
+                    if (userDocSnap.exists()) {
+                        const uData = userDocSnap.data();
+                        myProfile.bio = uData.bio || myProfile.bio;
+                        myProfile.avatar = uData.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${myProfile.code}&backgroundColor=00a884`;
+                        myProfile.status = uData.status || null;
+                        updateMyProfileUI();
+                    }
+
+                    await syncMyPresenceToCloud();
+                    listenToCloudUsers();
+                    listenToCloudGroups();
+                    listenToCloudMessages();
+                } catch (e) {
+                    console.error('Firebase init error:', e);
                 }
             }
         }
 
-        function updateMyProfileUI() {
-            document.getElementById('my-code-display').textContent = myProfile.code;
-            document.getElementById('my-bio-preview').textContent = myProfile.bio;
-            document.getElementById('my-avatar').src = myProfile.avatar;
-            document.getElementById('status-my-avatar').src = myProfile.avatar;
-        }
-
-        async function syncMyPresenceToCloud() {
-            if (!db || !currentUser) return;
+        function scrollMessagesToBottom() {
             try {
-                const userRef = doc(db, 'artifacts', appId, 'public', 'data', 'codechat_users', myProfile.code);
-                await setDoc(userRef, {
-                    code: myProfile.code,
-                    bio: myProfile.bio,
-                    avatar: myProfile.avatar,
-                    status: myProfile.status,
-                    online: true,
-                    updatedAt: Date.now()
-                }, { merge: true });
+                const feed = document.getElementById('messages-feed');
+                if (feed) {
+                    requestAnimationFrame(() => {
+                        feed.scrollTop = feed.scrollHeight;
+                    });
+                }
             } catch (e) {
-                console.error("Presence sync error:", e);
+                console.error('Scroll error:', e);
             }
         }
 
-        function listenToCloudUsers() {
-            if (!db || !currentUser) return;
-            const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'codechat_users');
-            onSnapshot(usersCol, (snapshot) => {
-                snapshot.forEach(docSnap => {
-                    const data = docSnap.data();
-                    if (data && data.code) {
-                        cloudUsersMap[data.code] = data;
-                        // Update existing local contact info if matched
-                        const localC = contacts.find(c => c.code === data.code);
-                        if (localC) {
-                            localC.bio = data.bio || localC.bio;
-                            if (data.avatar) localC.avatar = data.avatar;
-                            if (data.status) localC.status = data.status;
-                            localC.online = true;
-                        }
-                    }
-                });
-                renderContactList();
-                renderStatusList();
-            }, (err) => console.error("Users listener error:", err));
-        }
-
-        function listenToCloudMessages() {
-            if (!db || !currentUser) return;
-            const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', 'codechat_messages');
-            onSnapshot(msgsCol, (snapshot) => {
-                const fetched = [];
-                snapshot.forEach(docSnap => {
-                    fetched.push({ id: docSnap.id, ...docSnap.data() });
-                });
-                fetched.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-                allCloudMessages = fetched;
-                processIncomingCloudMessages();
-            }, (err) => console.error("Messages listener error:", err));
-        }
-
-        function listenToCloudGroups() {
-            if (!db || !currentUser) return;
-            const groupsCol = collection(db, 'artifacts', appId, 'public', 'data', 'codechat_groups');
-            onSnapshot(groupsCol, (snapshot) => {
-                groups.length = 0;
-                snapshot.forEach(docSnap => {
-                    const gData = docSnap.data();
-                    if (gData && Array.isArray(gData.members) && gData.members.includes(myProfile.code)) {
-                        groups.push({
-                            id: docSnap.id,
-                            isGroup: true,
-                            code: gData.groupCode || docSnap.id,
-                            alias: gData.name,
-                            members: gData.members,
-                            avatar: `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(gData.name)}&backgroundColor=00a884`,
-                            unread: 0,
-                            messages: []
-                        });
-                    }
-                });
-                processIncomingCloudMessages();
-                if (activeChatIsGroup && activeChatId) {
-                    const activeG = groups.find(g => g.id === activeChatId);
-                    if (activeG) {
-                        document.getElementById('chat-header-status').textContent = `${activeG.members.length} anggota: ${activeG.members.join(', ')}`;
-                    }
-                }
-            }, (err) => console.error("Groups listener error:", err));
-        }
-
-        function processIncomingCloudMessages() {
-            // Reset cloud-synced messages on contacts & groups before rebuilding
-            contacts.forEach(c => {
-                if (c.code !== 'User12456') {
-                    c.messages = [];
-                }
-            });
-            groups.forEach(g => {
-                g.messages = [];
-            });
-
-            allCloudMessages.forEach(msg => {
-                if (msg.isGroup) {
-                    const targetGroup = groups.find(g => g.id === msg.to);
-                    if (targetGroup) {
-                        const isMe = msg.from === myProfile.code;
-                        targetGroup.messages.push({
-                            ...msg,
-                            sender: isMe ? 'me' : 'them',
-                            senderCode: msg.from
-                        });
-                    }
-                } else {
-                    // Direct 1-on-1 message involving me
-                    if (msg.to === myProfile.code || msg.from === myProfile.code) {
-                        const peerCode = msg.from === myProfile.code ? msg.to : msg.from;
-                        let contact = contacts.find(c => c.code === peerCode);
-                        if (!contact) {
-                            // Auto-discover friend who messaged me!
-                            const cloudUser = cloudUsersMap[peerCode];
-                            contact = {
-                                id: 'c_' + peerCode,
-                                isGroup: false,
-                                code: peerCode,
-                                alias: peerCode,
-                                bio: cloudUser?.bio || 'Teman CodeChat',
-                                avatar: cloudUser?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(peerCode)}&backgroundColor=00a884`,
-                                online: true,
-                                unread: 0,
-                                status: cloudUser?.status || null,
-                                messages: []
-                            };
-                            contacts.unshift(contact);
-                        }
-                        const isMe = msg.from === myProfile.code;
-                        contact.messages.push({
-                            ...msg,
-                            sender: isMe ? 'me' : 'them',
-                            senderCode: msg.from
-                        });
-                    }
-                }
-            });
-
-            renderContactList();
-            if (activeChatId) {
-                renderMessages();
-            }
-        }
-
-        window.onload = initApp;
-
-        // ==================== UTILITIES ====================
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-message').textContent = msg;
-            toast.classList.remove('hidden');
-            setTimeout(() => toast.classList.add('hidden'), 2800);
-        }
-
-        function getCurrentTime() {
-            const now = new Date();
-            return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
-        }
-
-        function closeModal(id) {
-            document.getElementById(id).classList.add('hidden');
-        }
-
-        // ==================== NAVIGATION & TABS ====================
-        function switchTab(tab) {
+        function switchTab(tabName) {
             const tabChats = document.getElementById('tab-chats');
             const tabStatus = document.getElementById('tab-status');
             const viewChats = document.getElementById('view-chats');
             const viewStatus = document.getElementById('view-status');
 
-            if (tab === 'chats') {
-                tabChats.className = 'flex-1 py-3 text-[#00a884] border-b-2 border-[#00a884] flex items-center justify-center gap-2 transition';
-                tabStatus.className = 'flex-1 py-3 text-[#8696a0] hover:text-[#e9edef] flex items-center justify-center gap-2 transition';
-                viewChats.classList.remove('hidden');
-                viewStatus.classList.add('hidden');
+            if (tabName === 'chats') {
+                tabChats?.classList.add('text-[#00a884]', 'border-b-2', 'border-[#00a884]');
+                tabChats?.classList.remove('text-[#8696a0]');
+                tabStatus?.classList.remove('text-[#00a884]', 'border-b-2', 'border-[#00a884]');
+                tabStatus?.classList.add('text-[#8696a0]');
+                viewChats?.classList.remove('hidden');
+                viewStatus?.classList.add('hidden');
             } else {
-                tabStatus.className = 'flex-1 py-3 text-[#00a884] border-b-2 border-[#00a884] flex items-center justify-center gap-2 transition';
-                tabChats.className = 'flex-1 py-3 text-[#8696a0] hover:text-[#e9edef] flex items-center justify-center gap-2 transition';
-                viewStatus.classList.remove('hidden');
-                viewChats.classList.add('hidden');
-                document.getElementById('status-dot').classList.add('hidden');
+                tabStatus?.classList.add('text-[#00a884]', 'border-b-2', 'border-[#00a884]');
+                tabStatus?.classList.remove('text-[#8696a0]');
+                tabChats?.classList.remove('text-[#00a884]', 'border-b-2', 'border-[#00a884]');
+                tabChats?.classList.add('text-[#8696a0]');
+                viewStatus?.classList.remove('hidden');
+                viewChats?.classList.add('hidden');
+                renderStatusList();
             }
         }
 
-        // ==================== CONTACT & GROUP LIST ====================
         function renderContactList() {
             const container = document.getElementById('view-chats');
-            const query = document.getElementById('search-input').value.toLowerCase();
-            container.innerHTML = '';
+            const searchQuery = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+            if (!container) return;
 
-            const combinedList = [...groups, ...contacts];
-            const filtered = combinedList.filter(c => 
-                c.alias.toLowerCase().includes(query) || c.code.toLowerCase().includes(query)
-            );
+            const groupItems = groups
+                .filter(g => !searchQuery || g.name.toLowerCase().includes(searchQuery) || g.id.toLowerCase().includes(searchQuery))
+                .map(g => {
+                    const threadMsgs = messagesByChat[g.id] || [];
+                    const lastMsg = threadMsgs[threadMsgs.length - 1];
+                    const previewText = lastMsg
+                        ? (lastMsg.type === 'text' ? `${lastMsg.sender}: ${lastMsg.content}` : `${lastMsg.sender} mengirim ${lastMsg.type}`)
+                        : `${(g.members || []).length} anggota • Ketuk untuk mengobrol`;
+                    return {
+                        id: g.id,
+                        isGroup: true,
+                        name: g.name,
+                        badge: `${(g.members || []).length} anggota`,
+                        avatar: g.avatar || `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(g.id)}`,
+                        subtext: previewText,
+                        unread: g.unread || 0
+                    };
+                });
 
-            if (filtered.length === 0) {
+            const contactItems = contacts
+                .filter(c => {
+                    if (!searchQuery) return true;
+                    const display = getContactDisplayName(c.code).toLowerCase();
+                    return c.code.toLowerCase().includes(searchQuery) || display.includes(searchQuery);
+                })
+                .map(c => {
+                    const threadId = getChatThreadId(myProfile.code, c.code);
+                    const threadMsgs = messagesByChat[threadId] || messagesByChat[c.code] || [];
+                    const lastMsg = threadMsgs[threadMsgs.length - 1];
+                    const cloudInfo = cloudUsersMap[c.code];
+                    const avatar = (cloudInfo && cloudInfo.avatar) || c.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.code}&backgroundColor=00a884`;
+                    const previewText = lastMsg
+                        ? (lastMsg.type === 'text' ? lastMsg.content : `[${lastMsg.type.toUpperCase()}]`)
+                        : (c.bio || 'Ketuk untuk mulai mengobrol');
+
+                    return {
+                        id: c.code,
+                        isGroup: false,
+                        name: getContactDisplayName(c.code),
+                        badge: c.code,
+                        avatar,
+                        subtext: previewText,
+                        unread: c.unread || 0
+                    };
+                });
+
+            const allItems = [...groupItems, ...contactItems];
+            if (allItems.length === 0) {
                 container.innerHTML = `
-                    <div class="p-8 text-center text-[#8696a0] text-sm">
-                        Obrolan tidak ditemukan. Klik ikon <span class="text-[#00a884] font-semibold">+</span> untuk tambah teman atau ikon <span class="text-[#00a884] font-semibold">Grup</span> di atas.
+                    <div class="p-8 text-center text-xs text-[#8696a0]">
+                        Belum ada kontak atau grup yang cocok. Klik ikon <b>+</b> di atas untuk menambah kontak kode.
                     </div>
                 `;
                 return;
             }
 
-            filtered.forEach(chatItem => {
-                const lastMsg = chatItem.messages[chatItem.messages.length - 1];
-                let previewText = chatItem.isGroup ? `Grup • ${chatItem.members.length} anggota` : 'Ketuk untuk mulai mengobrol';
-                if (lastMsg) {
-                    const prefix = (chatItem.isGroup && lastMsg.sender !== 'me') ? `${lastMsg.senderCode}: ` : '';
-                    if (lastMsg.type === 'text') previewText = prefix + lastMsg.content;
-                    else if (lastMsg.type === 'sticker') previewText = `${prefix}Stiker ${lastMsg.content}`;
-                    else if (lastMsg.type === 'image') previewText = `${prefix}📷 Foto`;
-                    else if (lastMsg.type === 'document') previewText = `${prefix}📄 ${lastMsg.fileName}`;
-                    else if (lastMsg.type === 'voice') previewText = `${prefix}🎤 Pesan Suara (${lastMsg.duration})`;
-                }
-
-                const isActive = chatItem.id === activeChatId;
-                const item = document.createElement('div');
-                item.className = `flex items-center gap-3 px-4 py-3 cursor-pointer transition ${isActive ? 'bg-[#2a3942]' : 'hover:bg-[#202c33]'}`;
-                item.onclick = () => selectChat(chatItem.id, chatItem.isGroup);
-
-                item.innerHTML = `
-                    <div class="relative shrink-0">
-                        <img src="${chatItem.avatar}" class="w-12 h-12 rounded-full object-cover bg-[#2a3942]">
-                        ${chatItem.isGroup 
-                            ? '<span class="w-4 h-4 bg-[#00a884] text-[#111b21] rounded-full absolute -bottom-0.5 -right-0.5 flex items-center justify-center text-[9px] font-bold">G</span>' 
-                            : (chatItem.online ? '<span class="w-3 h-3 bg-[#00a884] border-2 border-[#111b21] rounded-full absolute bottom-0 right-0"></span>' : '')}
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center justify-between mb-0.5">
-                            <div class="flex items-center gap-1.5 min-w-0">
-                                <h4 class="font-semibold text-sm text-[#e9edef] truncate">${escapeHTML(chatItem.alias)}</h4>
-                                ${chatItem.isGroup ? '<span class="text-[9px] bg-[#00a884]/20 text-[#00a884] px-1.5 py-0.2 rounded font-semibold shrink-0">GRUP</span>' : ''}
+            container.innerHTML = allItems.map(item => {
+                const isSelected = activeChatId === item.id && activeChatIsGroup === item.isGroup;
+                return `
+                    <div onclick="selectChat('${item.id.replace(/'/g, "\\'")}', ${item.isGroup})"
+                         class="flex items-center justify-between px-3.5 py-3 cursor-pointer transition ${isSelected ? 'bg-[#2a3942]' : 'hover:bg-[#202c33]'}">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img src="${item.avatar}" alt="${item.name}" class="w-12 h-12 rounded-full object-cover shrink-0 border border-[#2a3942]">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <h4 class="font-semibold text-sm text-[#e9edef] truncate">${item.name}</h4>
+                                    <span class="text-[10px] font-mono text-[#8696a0] bg-[#202c33] px-1.5 py-0.5 rounded shrink-0">${item.badge}</span>
+                                </div>
+                                <p class="text-xs text-[#8696a0] truncate mt-0.5">${item.subtext}</p>
                             </div>
-                            <span class="text-[11px] ${chatItem.unread > 0 ? 'text-[#00a884] font-semibold' : 'text-[#8696a0]'} shrink-0 ml-1">${lastMsg ? lastMsg.time : ''}</span>
                         </div>
-                        <div class="flex items-center justify-between">
-                            <p class="text-xs text-[#8696a0] truncate pr-2">${escapeHTML(previewText)}</p>
-                            ${chatItem.unread > 0 ? `<span class="bg-[#00a884] text-[#111b21] text-[10px] font-bold px-1.5 py-0.5 rounded-full">${chatItem.unread}</span>` : ''}
-                        </div>
+                        ${item.unread > 0 ? `<span class="ml-2 bg-[#00a884] text-[#111b21] text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0">${item.unread}</span>` : ''}
                     </div>
                 `;
-                container.appendChild(item);
-            });
+            }).join('');
         }
 
-        function getActiveChatEntity() {
-            if (!activeChatId) return null;
-            if (activeChatIsGroup) return groups.find(g => g.id === activeChatId);
-            return contacts.find(c => c.id === activeChatId);
-        }
+        function selectChat(chatId, isGroup = false) {
+            activeChatId = chatId;
+            activeChatIsGroup = Boolean(isGroup);
+            unreadTotalCount = 0;
+            document.title = 'CodeChat - Pesan Instan Berbasis Kode';
 
-        function selectChat(id, isGroup = false) {
-            activeChatId = id;
-            activeChatIsGroup = isGroup;
-            const chatEntity = getActiveChatEntity();
-            if (!chatEntity) return;
-
-            chatEntity.unread = 0;
-            renderContactList();
-
-            // Responsive mobile toggle
-            document.getElementById('sidebar').classList.add('hidden', 'md:flex');
-            document.getElementById('chat-area').classList.remove('hidden');
-            document.getElementById('chat-area').classList.add('flex');
-
-            document.getElementById('empty-chat-state').classList.add('hidden');
-            document.getElementById('active-chat-container').classList.remove('hidden');
-
-            // Update Header
-            document.getElementById('chat-header-avatar').src = chatEntity.avatar;
-            document.getElementById('chat-header-name').textContent = chatEntity.alias;
-            document.getElementById('chat-header-code-badge').textContent = isGroup ? `${chatEntity.members.length} Anggota` : chatEntity.code;
-            
-            if (isGroup) {
-                document.getElementById('chat-header-status').textContent = chatEntity.members.join(', ');
-                document.getElementById('chat-header-status').className = 'text-xs text-[#8696a0] truncate max-w-[200px] sm:max-w-md';
+            if (activeChatIsGroup) {
+                const grp = groups.find(g => g.id === chatId);
+                if (grp) grp.unread = 0;
             } else {
-                document.getElementById('chat-header-status').textContent = chatEntity.online ? 'online • terhubung langsung' : 'terakhir dilihat hari ini';
-                document.getElementById('chat-header-status').className = chatEntity.online ? 'text-xs text-[#00a884]' : 'text-xs text-[#8696a0]';
+                const cnt = contacts.find(c => c.code === chatId);
+                if (cnt) cnt.unread = 0;
             }
 
+            const emptyState = document.getElementById('empty-chat-state');
+            const activeContainer = document.getElementById('active-chat-container');
+            const chatArea = document.getElementById('chat-area');
+            const sidebar = document.getElementById('sidebar');
+
+            if (emptyState) emptyState.classList.add('hidden');
+            if (activeContainer) {
+                activeContainer.classList.remove('hidden');
+                activeContainer.classList.add('flex');
+            }
+            if (chatArea && window.innerWidth < 768) {
+                chatArea.classList.remove('hidden');
+                chatArea.classList.add('flex');
+                sidebar?.classList.add('hidden');
+            }
+
+            updateChatHeader();
             renderMessages();
+            renderContactList();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         function backToSidebar() {
-            activeChatId = null;
-            activeChatIsGroup = false;
-            document.getElementById('sidebar').classList.remove('hidden');
-            document.getElementById('chat-area').classList.add('hidden');
-            document.getElementById('chat-area').classList.remove('flex');
-            renderContactList();
-        }
-
-        // ==================== MESSAGES RENDERING & SENDING ====================
-        function renderMessages() {
-            const feed = document.getElementById('messages-feed');
-            const chatEntity = getActiveChatEntity();
-            if (!chatEntity) return;
-
-            const bannerText = chatEntity.isGroup
-                ? `👥 Grup <strong class="text-[#00a884]">${escapeHTML(chatEntity.alias)}</strong> • Anggota: <span class="font-mono">${escapeHTML(chatEntity.members.join(', '))}</span>`
-                : `🔒 Terhubung langsung dengan kode <strong class="font-mono text-[#00a884]">${escapeHTML(chatEntity.code)}</strong>. Pesan tersinkronisasi antar perangkat.`;
-
-            feed.innerHTML = `
-                <div class="flex justify-center my-2">
-                    <span class="bg-[#182229] text-[#8696a0] text-[11px] px-3 py-1.5 rounded-lg shadow text-center max-w-md">
-                        ${bannerText}
-                    </span>
-                </div>
-            `;
-
-            chatEntity.messages.forEach(msg => {
-                const isMe = msg.sender === 'me';
-                const wrapper = document.createElement('div');
-                wrapper.className = `flex ${isMe ? 'justify-end' : 'justify-start'}`;
-
-                // Show sender code badge inside group chats for incoming messages
-                const senderLabelHTML = (chatEntity.isGroup && !isMe)
-                    ? `<span class="text-[11px] font-mono font-semibold text-[#00a884] block mb-0.5">${escapeHTML(msg.senderCode || 'Anggota')}</span>`
-                    : '';
-
-                let contentHTML = '';
-                if (msg.type === 'text') {
-                    contentHTML = `<p class="text-sm text-[#e9edef] leading-relaxed break-words">${escapeHTML(msg.content)}</p>`;
-                } else if (msg.type === 'sticker') {
-                    contentHTML = `<div class="text-6xl py-1 select-none">${msg.content}</div>`;
-                } else if (msg.type === 'image') {
-                    contentHTML = `
-                        <div class="space-y-1">
-                            <img src="${msg.content}" class="max-w-[240px] sm:max-w-[280px] rounded-lg object-cover cursor-pointer" onclick="window.open('${msg.content}', '_blank')">
-                            ${msg.caption ? `<p class="text-sm text-[#e9edef] pt-1">${escapeHTML(msg.caption)}</p>` : ''}
-                        </div>
-                    `;
-                } else if (msg.type === 'document') {
-                    contentHTML = `
-                        <div class="flex items-center gap-3 bg-black/20 p-2.5 rounded-lg min-w-[210px]">
-                            <div class="w-10 h-10 rounded-lg bg-[#00a884]/20 text-[#00a884] flex items-center justify-center shrink-0">
-                                <i data-lucide="file-text" class="w-5 h-5"></i>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <p class="text-xs font-semibold text-[#e9edef] truncate">${escapeHTML(msg.fileName)}</p>
-                                <p class="text-[10px] text-[#8696a0]">${msg.fileSize} • Dokumen</p>
-                            </div>
-                        </div>
-                    `;
-                } else if (msg.type === 'voice') {
-                    const uniqueAudioId = 'vn-' + msg.id;
-                    contentHTML = `
-                        <div class="flex items-center gap-3 min-w-[200px] py-1">
-                            <button onclick="playSimulatedVN('${uniqueAudioId}', this)" class="w-9 h-9 rounded-full bg-[#00a884] text-[#111b21] flex items-center justify-center shrink-0 hover:scale-105 transition">
-                                <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i>
-                            </button>
-                            <div class="flex-1 space-y-1">
-                                <div id="${uniqueAudioId}" class="flex items-center gap-1 h-5">
-                                    ${Array.from({length: 14}).map((_, i) => `<span class="w-1 bg-[#8696a0] rounded-full transition-all" style="height: ${6 + (i % 4) * 3}px"></span>`).join('')}
-                                </div>
-                                <span class="text-[10px] text-[#8696a0] block">${msg.duration}</span>
-                            </div>
-                        </div>
-                    `;
-                }
-
-                const isSticker = msg.type === 'sticker';
-                wrapper.innerHTML = `
-                    <div class="${isSticker ? 'bg-transparent' : (isMe ? 'bubble-out' : 'bubble-in')} px-3 py-2 max-w-[80%] sm:max-w-[65%] shadow relative">
-                        ${senderLabelHTML}
-                        ${contentHTML}
-                        <div class="flex items-center justify-end gap-1 mt-1">
-                            <span class="text-[10px] text-[#8696a0]">${msg.time}</span>
-                            ${isMe ? '<i data-lucide="check-check" class="w-3.5 h-3.5 text-[#53bdeb]"></i>' : ''}
-                        </div>
-                    </div>
-                `;
-                feed.appendChild(wrapper);
-            });
-
-            lucide.createIcons();
-            feed.scrollTop = feed.scrollHeight;
-        }
-
-        function escapeHTML(str) {
-            if (!str) return '';
-            return String(str).replace(/[&<>'"]/g, tag => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
-            }[tag]));
-        }
-
-        function toggleMicSendButton() {
-            const val = document.getElementById('message-input').value.trim();
-            if (val.length > 0) {
-                document.getElementById('btn-mic').classList.add('hidden');
-                document.getElementById('btn-send').classList.remove('hidden');
-            } else {
-                document.getElementById('btn-mic').classList.remove('hidden');
-                document.getElementById('btn-send').classList.add('hidden');
+            const chatArea = document.getElementById('chat-area');
+            const sidebar = document.getElementById('sidebar');
+            if (window.innerWidth < 768) {
+                chatArea?.classList.add('hidden');
+                chatArea?.classList.remove('flex');
+                sidebar?.classList.remove('hidden');
             }
         }
 
-        async function pushMessage(msgObj) {
-            const chatEntity = getActiveChatEntity();
-            if (!chatEntity) return;
+        function updateChatHeader() {
+            const nameEl = document.getElementById('chat-header-name');
+            const badgeEl = document.getElementById('chat-header-code-badge');
+            const statusEl = document.getElementById('chat-header-status');
+            const avatarEl = document.getElementById('chat-header-avatar');
+            if (!activeChatId) return;
 
-            const timeStr = getCurrentTime();
-            const targetId = chatEntity.isGroup ? chatEntity.id : chatEntity.code;
+            if (activeChatIsGroup) {
+                const grp = groups.find(g => g.id === activeChatId);
+                if (nameEl) nameEl.textContent = grp?.name || 'Grup';
+                if (badgeEl) badgeEl.textContent = `${(grp?.members || []).length} anggota`;
+                if (statusEl) statusEl.textContent = (grp?.members || []).join(', ') || 'Grup Obrolan';
+                if (avatarEl) avatarEl.src = grp?.avatar || `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(activeChatId)}`;
+            } else {
+                const cloudInfo = cloudUsersMap[activeChatId];
+                const cnt = contacts.find(c => c.code === activeChatId);
+                if (nameEl) nameEl.textContent = getContactDisplayName(activeChatId);
+                if (badgeEl) badgeEl.textContent = activeChatId;
+                if (statusEl) statusEl.textContent = (cloudInfo && cloudInfo.online) ? 'online' : (cnt?.bio || 'Siap mengobrol');
+                if (avatarEl) avatarEl.src = (cloudInfo && cloudInfo.avatar) || cnt?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${activeChatId}&backgroundColor=00a884`;
+            }
+        }
 
-            // If chatting with built-in demo bot, simulate reply locally
-            if (!chatEntity.isGroup && chatEntity.code === 'User12456') {
-                chatEntity.messages.push({
-                    id: 'm' + Date.now(),
-                    sender: 'me',
-                    senderCode: myProfile.code,
-                    time: timeStr,
-                    ...msgObj
-                });
-                renderMessages();
-                renderContactList();
-                simulateAutoReply(chatEntity, msgObj);
+        function getActiveThreadKey() {
+            if (!activeChatId) return null;
+            if (activeChatIsGroup) return activeChatId;
+            const threadId = getChatThreadId(myProfile.code, activeChatId);
+            if (!messagesByChat[threadId] && messagesByChat[activeChatId]) {
+                messagesByChat[threadId] = messagesByChat[activeChatId];
+            }
+            return threadId;
+        }
+
+        function renderMessages() {
+            const feed = document.getElementById('messages-feed');
+            if (!feed) return;
+            const key = getActiveThreadKey();
+            const list = (key && messagesByChat[key]) ? messagesByChat[key] : [];
+
+            if (list.length === 0) {
+                feed.innerHTML = `
+                    <div class="text-center py-8">
+                        <span class="bg-[#202c33] text-[#8696a0] text-xs px-3.5 py-1.5 rounded-full">
+                            Mulai obrolan dengan ${activeChatIsGroup ? 'grup ini' : activeChatId}
+                        </span>
+                    </div>
+                `;
                 return;
             }
 
-            // Send real-time message to Cloud Firestore for real friends & groups!
+            feed.innerHTML = list.map(msg => {
+                const isMine = msg.sender === myProfile.code;
+                const bubbleClass = isMine ? 'bubble-out ml-auto' : 'bubble-in mr-auto';
+                let bodyHtml = '';
+
+                if (msg.type === 'sticker') {
+                    bodyHtml = `<div class="text-5xl leading-none py-1">${msg.content}</div>`;
+                } else if (msg.type === 'image') {
+                    bodyHtml = `<img src="${msg.content}" alt="Foto" class="max-w-[240px] max-h-64 rounded-lg object-cover mb-1">`;
+                } else if (msg.type === 'document') {
+                    bodyHtml = `
+                        <div class="flex items-center gap-2.5 bg-black/20 p-2.5 rounded-lg">
+                            <i data-lucide="file-text" class="w-5 h-5 text-[#00a884] shrink-0"></i>
+                            <div class="min-w-0">
+                                <p class="text-xs font-medium text-[#e9edef] truncate">${msg.fileName || 'Dokumen'}</p>
+                                <p class="text-[10px] text-[#8696a0]">Lampiran dokumen</p>
+                            </div>
+                        </div>
+                    `;
+                } else if (msg.type === 'audio') {
+                    bodyHtml = `
+                        <div class="flex items-center gap-2.5 min-w-[170px]">
+                            <audio controls src="${msg.content}" class="h-8 max-w-[220px]"></audio>
+                        </div>
+                    `;
+                } else {
+                    bodyHtml = `<p class="text-sm text-[#e9edef] whitespace-pre-wrap break-words">${msg.content}</p>`;
+                }
+
+                const senderTag = (!isMine && activeChatIsGroup)
+                    ? `<p class="text-[11px] font-semibold text-[#00a884] mb-1">${getContactDisplayName(msg.sender)}</p>`
+                    : '';
+
+                return `
+                    <div class="max-w-[82%] sm:max-w-[65%] px-3.5 py-2 shadow ${bubbleClass}">
+                        ${senderTag}
+                        ${bodyHtml}
+                        <div class="flex items-center justify-end gap-1 mt-1">
+                            <span class="text-[10px] text-white/60">${msg.time || formatTimeNow()}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            scrollMessagesToBottom();
+        }
+
+        function toggleMicSendButton() {
+            const input = document.getElementById('message-input');
+            const btnMic = document.getElementById('btn-mic');
+            const btnSend = document.getElementById('btn-send');
+            if (!input || !btnMic || !btnSend) return;
+            if (input.value.trim().length > 0) {
+                btnMic.classList.add('hidden');
+                btnSend.classList.remove('hidden');
+            } else {
+                btnMic.classList.remove('hidden');
+                btnSend.classList.add('hidden');
+            }
+        }
+
+        async function dispatchMessage(type, content, extra = {}) {
+            if (!activeChatId) return;
+            const msgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            seenMessageIds.add(msgId);
+
+            const msgObj = {
+                id: msgId,
+                sender: myProfile.code,
+                recipient: activeChatIsGroup ? null : activeChatId,
+                groupId: activeChatIsGroup ? activeChatId : null,
+                threadId: activeChatIsGroup ? activeChatId : getChatThreadId(myProfile.code, activeChatId),
+                type,
+                content,
+                fileName: extra.fileName || null,
+                time: formatTimeNow(),
+                timestamp: Date.now()
+            };
+
+            const key = msgObj.threadId;
+            if (!messagesByChat[key]) messagesByChat[key] = [];
+            messagesByChat[key].push(msgObj);
+            renderMessages();
+            renderContactList();
+
             if (db && currentUser) {
                 try {
-                    const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', 'codechat_messages');
-                    await addDoc(msgsCol, {
-                        from: myProfile.code,
-                        to: targetId,
-                        isGroup: !!chatEntity.isGroup,
-                        time: timeStr,
-                        timestamp: Date.now(),
-                        ...msgObj
-                    });
-                } catch (err) {
-                    console.error("Failed to send message:", err);
-                    showToast('Gagal mengirim pesan, coba lagi.');
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'codechat_messages'), msgObj);
+                } catch (e) {
+                    console.error('Send cloud message error:', e);
                 }
-            } else {
-                // Fallback local push
-                chatEntity.messages.push({
-                    id: 'm' + Date.now(),
-                    sender: 'me',
-                    senderCode: myProfile.code,
-                    time: timeStr,
-                    ...msgObj
-                });
-                renderMessages();
-                renderContactList();
             }
         }
 
         function sendTextMessage() {
             const input = document.getElementById('message-input');
+            if (!input) return;
             const text = input.value.trim();
             if (!text) return;
-
             input.value = '';
             toggleMicSendButton();
-            pushMessage({ type: 'text', content: text });
+            dispatchMessage('text', text);
         }
 
-        // Simulated Reply from Demo Bot Only
-        function simulateAutoReply(contact, userMsg) {
-            const statusEl = document.getElementById('chat-header-status');
-            setTimeout(() => {
-                if (activeChatId === contact.id) {
-                    statusEl.textContent = 'sedang mengetik...';
-                }
-            }, 600);
-
-            setTimeout(() => {
-                let reply = { type: 'text', content: `Pesan diterima dari ${myProfile.code}! 👍` };
-                if (userMsg.type === 'sticker') reply = { type: 'sticker', content: '😂' };
-                else if (userMsg.type === 'voice') reply = { type: 'text', content: 'Suaramu terdengar jelas sekali!' };
-                else if (userMsg.type === 'image') reply = { type: 'text', content: 'Wah keren fotonya! 📸' };
-                else if (userMsg.type === 'document') reply = { type: 'text', content: `Dokumen "${userMsg.fileName}" sudah saya unduh.` };
-
-                contact.messages.push({
-                    id: 'm' + Date.now(),
-                    sender: 'them',
-                    senderCode: contact.code,
-                    time: getCurrentTime(),
-                    ...reply
-                });
-
-                if (activeChatId === contact.id) {
-                    statusEl.textContent = 'online • terhubung langsung';
-                    renderMessages();
-                } else {
-                    contact.unread += 1;
-                }
-                renderContactList();
-            }, 1400);
+        function toggleStickerDrawer() {
+            const drawer = document.getElementById('sticker-drawer');
+            drawer?.classList.toggle('hidden');
         }
 
-        // ==================== GROUP CHAT FEATURES ====================
-        function openCreateGroupModal() {
-            document.getElementById('new-group-name').value = '';
-            document.getElementById('new-group-members').value = '';
-            document.getElementById('group-modal-my-code').textContent = myProfile.code;
-            document.getElementById('modal-create-group').classList.remove('hidden');
-        }
-
-        async function createNewGroup() {
-            const name = document.getElementById('new-group-name').value.trim();
-            const rawMembers = document.getElementById('new-group-members').value.trim();
-
-            if (!name) {
-                showToast('Masukkan nama grup terlebih dahulu!');
-                return;
-            }
-
-            const parsedCodes = rawMembers
-                ? rawMembers.split(',').map(s => s.trim()).filter(Boolean)
-                : [];
-            
-            const membersSet = new Set([myProfile.code, ...parsedCodes]);
-            const membersList = Array.from(membersSet);
-            const groupCode = 'GRP-' + Math.floor(1000 + Math.random() * 9000);
-
-            if (db && currentUser) {
-                try {
-                    const groupsCol = collection(db, 'artifacts', appId, 'public', 'data', 'codechat_groups');
-                    const docRef = await addDoc(groupsCol, {
-                        name: name,
-                        groupCode: groupCode,
-                        members: membersList,
-                        createdBy: myProfile.code,
-                        createdAt: Date.now()
-                    });
-                    closeModal('modal-create-group');
-                    showToast(`Grup "${name}" berhasil dibuat!`);
-                    setTimeout(() => selectChat(docRef.id, true), 400);
-                } catch (err) {
-                    console.error("Create group error:", err);
-                    showToast('Gagal membuat grup.');
-                }
-            }
-        }
-
-        function openGroupInfoModal() {
-            const group = groups.find(g => g.id === activeChatId);
-            if (!group) return;
-
-            document.getElementById('group-info-avatar').src = group.avatar;
-            document.getElementById('group-info-name').textContent = group.alias;
-            document.getElementById('group-info-id').textContent = group.code;
-            document.getElementById('group-member-count').textContent = group.members.length;
-            document.getElementById('add-member-code-input').value = '';
-
-            const listEl = document.getElementById('group-members-list');
-            listEl.innerHTML = group.members.map(mCode => `
-                <div class="flex items-center justify-between bg-[#111b21] px-3 py-2 rounded-lg">
-                    <div class="flex items-center gap-2">
-                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(mCode)}&backgroundColor=00a884" class="w-7 h-7 rounded-full">
-                        <span class="text-xs font-mono text-[#e9edef]">${escapeHTML(mCode)}</span>
-                    </div>
-                    ${mCode === myProfile.code ? '<span class="text-[10px] bg-[#00a884]/20 text-[#00a884] px-2 py-0.5 rounded font-semibold">Anda</span>' : ''}
-                </div>
-            `).join('');
-
-            document.getElementById('modal-group-info').classList.remove('hidden');
-        }
-
-        async function addMemberToActiveGroup() {
-            const group = groups.find(g => g.id === activeChatId);
-            const newCode = document.getElementById('add-member-code-input').value.trim();
-            if (!group || !newCode) return;
-
-            if (group.members.includes(newCode)) {
-                showToast('Kode tersebut sudah ada di dalam grup!');
-                return;
-            }
-
-            if (db && currentUser) {
-                try {
-                    const gRef = doc(db, 'artifacts', appId, 'public', 'data', 'codechat_groups', group.id);
-                    await updateDoc(gRef, {
-                        members: arrayUnion(newCode)
-                    });
-                    document.getElementById('add-member-code-input').value = '';
-                    showToast(`${newCode} ditambahkan ke grup!`);
-                    setTimeout(openGroupInfoModal, 300);
-                } catch (err) {
-                    console.error("Add member error:", err);
-                }
-            }
-        }
-
-        async function leaveActiveGroup() {
-            const group = groups.find(g => g.id === activeChatId);
-            if (!group) return;
-
-            if (db && currentUser) {
-                try {
-                    const gRef = doc(db, 'artifacts', appId, 'public', 'data', 'codechat_groups', group.id);
-                    await updateDoc(gRef, {
-                        members: arrayRemove(myProfile.code)
-                    });
-                    closeModal('modal-group-info');
-                    backToSidebar();
-                    document.getElementById('active-chat-container').classList.add('hidden');
-                    document.getElementById('empty-chat-state').classList.remove('hidden');
-                    showToast('Anda keluar dari grup.');
-                } catch (err) {
-                    console.error("Leave group error:", err);
-                }
-            }
-        }
-
-        // ==================== STICKERS & ATTACHMENTS ====================
         function renderStickerGrid() {
             const grid = document.getElementById('sticker-grid');
-            grid.innerHTML = stickers.map(s => `
-                <button onclick="sendSticker('${s}')" class="text-3xl p-2 hover:bg-[#2a3942] rounded-xl transition transform hover:scale-110">
-                    ${s}
+            if (!grid) return;
+            grid.innerHTML = stickers.map(st => `
+                <button onclick="sendSticker('${st}')" class="text-2xl p-2 rounded-xl hover:bg-[#2a3942] transition flex items-center justify-center">
+                    ${st}
                 </button>
             `).join('');
         }
 
-        function toggleStickerDrawer() {
-            document.getElementById('sticker-drawer').classList.toggle('hidden');
-            document.getElementById('attachment-menu').classList.add('hidden');
-        }
-
-        function sendSticker(emoji) {
-            pushMessage({ type: 'sticker', content: emoji });
-            document.getElementById('sticker-drawer').classList.add('hidden');
+        function sendSticker(stickerEmoji) {
+            dispatchMessage('sticker', stickerEmoji);
+            toggleStickerDrawer();
         }
 
         function toggleAttachmentMenu() {
-            document.getElementById('attachment-menu').classList.toggle('hidden');
-            document.getElementById('sticker-drawer').classList.add('hidden');
+            const menu = document.getElementById('attachment-menu');
+            menu?.classList.toggle('hidden');
         }
 
-        function handleSendFile(event, fileType) {
-            const file = event.target.files[0];
+        function handleSendFile(event, kind) {
+            const file = event.target?.files?.[0];
             if (!file) return;
-            document.getElementById('attachment-menu').classList.add('hidden');
-
-            if (fileType === 'image') {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    pushMessage({ type: 'image', content: e.target.result, caption: file.name });
-                };
-                reader.readAsDataURL(file);
-            } else {
-                const sizeKB = (file.size / 1024).toFixed(1) + ' KB';
-                pushMessage({ type: 'document', fileName: file.name, fileSize: sizeKB });
-            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                if (kind === 'image') {
+                    dispatchMessage('image', e.target.result, { fileName: file.name });
+                } else {
+                    dispatchMessage('document', e.target.result, { fileName: file.name });
+                }
+            };
+            reader.readAsDataURL(file);
             event.target.value = '';
+            document.getElementById('attachment-menu')?.classList.add('hidden');
         }
 
-        // ==================== VOICE NOTES (VN) ====================
-        function startVoiceRecording() {
-            document.getElementById('normal-input-controls').classList.add('hidden');
-            document.getElementById('recording-controls').classList.remove('hidden');
-            recordingSeconds = 0;
-            updateRecordingTimer();
-            recordingInterval = setInterval(() => {
-                recordingSeconds++;
-                updateRecordingTimer();
-            }, 1000);
-        }
+        async function startVoiceRecording() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Mikrofon tidak didukung di browser ini.');
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioChunks = [];
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = e => {
+                    if (e.data.size > 0) audioChunks.push(e.data);
+                };
+                mediaRecorder.onstop = () => {
+                    stream.getTracks().forEach(t => t.stop());
+                };
+                mediaRecorder.start();
 
-        function updateRecordingTimer() {
-            const mins = Math.floor(recordingSeconds / 60).toString().padStart(2, '0');
-            const secs = (recordingSeconds % 60).toString().padStart(2, '0');
-            document.getElementById('recording-timer').textContent = `${mins}:${secs}`;
+                document.getElementById('normal-input-controls')?.classList.add('hidden');
+                document.getElementById('recording-controls')?.classList.remove('hidden');
+                recordingSeconds = 0;
+                const timerEl = document.getElementById('recording-timer');
+                if (timerEl) timerEl.textContent = '00:00';
+                clearInterval(recordingInterval);
+                recordingInterval = setInterval(() => {
+                    recordingSeconds++;
+                    const mm = String(Math.floor(recordingSeconds / 60)).padStart(2, '0');
+                    const ss = String(recordingSeconds % 60).padStart(2, '0');
+                    if (timerEl) timerEl.textContent = `${mm}:${ss}`;
+                }, 1000);
+            } catch (e) {
+                showToast('Izin mikrofon ditolak atau tidak tersedia.');
+            }
         }
 
         function cancelVoiceRecording() {
             clearInterval(recordingInterval);
-            document.getElementById('recording-controls').classList.add('hidden');
-            document.getElementById('normal-input-controls').classList.remove('hidden');
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+            audioChunks = [];
+            document.getElementById('recording-controls')?.classList.add('hidden');
+            document.getElementById('normal-input-controls')?.classList.remove('hidden');
         }
 
         function sendVoiceRecording() {
             clearInterval(recordingInterval);
-            const mins = Math.floor(recordingSeconds / 60);
-            const secs = (recordingSeconds % 60).toString().padStart(2, '0');
-            const durationStr = `${mins}:${secs === '00' ? '01' : secs}`;
+            const rec = mediaRecorder;
+            document.getElementById('recording-controls')?.classList.add('hidden');
+            document.getElementById('normal-input-controls')?.classList.remove('hidden');
 
-            document.getElementById('recording-controls').classList.add('hidden');
-            document.getElementById('normal-input-controls').classList.remove('hidden');
-
-            pushMessage({ type: 'voice', duration: durationStr });
-        }
-
-        function playSimulatedVN(waveContainerId, btn) {
-            const container = document.getElementById(waveContainerId);
-            if (!container) return;
-            const bars = container.querySelectorAll('span');
-            bars.forEach((b, idx) => {
-                b.classList.add('wave-bar', 'bg-[#00a884]');
-                b.style.animationDelay = `${idx * 0.08}s`;
-            });
-            btn.innerHTML = '<i data-lucide="pause" class="w-4 h-4 fill-current"></i>';
-            lucide.createIcons();
-
-            setTimeout(() => {
-                bars.forEach(b => b.classList.remove('wave-bar', 'bg-[#00a884]'));
-                btn.innerHTML = '<i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i>';
-                lucide.createIcons();
-            }, 3000);
-        }
-
-        // ==================== ADD & CUSTOMIZE CONTACTS ====================
-        function openAddContactModal() {
-            document.getElementById('new-contact-code').value = '';
-            document.getElementById('new-contact-alias').value = '';
-            document.getElementById('modal-add-contact').classList.remove('hidden');
-        }
-
-        function fillRandomCodeForNewContact() {
-            const rand = Math.floor(10000 + Math.random() * 90000);
-            document.getElementById('new-contact-code').value = 'User' + rand;
-        }
-
-        function addNewContact() {
-            const code = document.getElementById('new-contact-code').value.trim();
-            const alias = document.getElementById('new-contact-alias').value.trim();
-
-            if (!code) {
-                showToast('Masukkan kode pengguna terlebih dahulu!');
-                return;
-            }
-            if (code === myProfile.code) {
-                showToast('Itu kode perangkat Anda sendiri!');
-                return;
-            }
-
-            const existing = contacts.find(c => c.code === code);
-            if (existing) {
-                if (alias) existing.alias = alias;
-                closeModal('modal-add-contact');
-                renderContactList();
-                selectChat(existing.id, false);
-                showToast('Kontak sudah ada, membuka obrolan...');
-                return;
-            }
-
-            const cloudUser = cloudUsersMap[code];
-            const newContact = {
-                id: 'c_' + code,
-                isGroup: false,
-                code: code,
-                alias: alias || code,
-                bio: cloudUser?.bio || 'Pengguna CodeChat',
-                avatar: cloudUser?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(code)}&backgroundColor=00a884`,
-                online: true,
-                unread: 0,
-                status: cloudUser?.status || null,
-                messages: []
+            if (!rec) return;
+            rec.onstop = () => {
+                rec.stream?.getTracks().forEach(t => t.stop());
+                const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                const reader = new FileReader();
+                reader.onload = e => {
+                    dispatchMessage('audio', e.target.result);
+                };
+                reader.readAsDataURL(blob);
             };
-
-            contacts.unshift(newContact);
-            closeModal('modal-add-contact');
-            processIncomingCloudMessages();
-            selectChat(newContact.id, false);
-            showToast(`Kontak ${newContact.alias} ditambahkan!`);
+            if (rec.state !== 'inactive') rec.stop();
         }
 
-        function openContactInfoModal() {
-            if (activeChatIsGroup) {
-                openGroupInfoModal();
-                return;
-            }
-            const contact = contacts.find(c => c.id === activeChatId);
-            if (!contact) return;
-
-            document.getElementById('info-avatar').src = contact.avatar;
-            document.getElementById('info-code').textContent = contact.code;
-            document.getElementById('info-bio').textContent = `"${contact.bio}"`;
-            document.getElementById('edit-contact-alias').value = contact.alias;
-            document.getElementById('modal-contact-info').classList.remove('hidden');
-        }
-
-        function saveContactAlias() {
-            const contact = contacts.find(c => c.id === activeChatId);
-            if (!contact) return;
-
-            const newAlias = document.getElementById('edit-contact-alias').value.trim();
-            contact.alias = newAlias || contact.code;
-
-            document.getElementById('chat-header-name').textContent = contact.alias;
-            renderContactList();
-            renderStatusList();
-            closeModal('modal-contact-info');
-            showToast('Nama kontak diperbarui!');
-        }
-
-        function deleteCurrentContact() {
-            const idx = contacts.findIndex(c => c.id === activeChatId);
-            if (idx > -1) {
-                contacts.splice(idx, 1);
-                closeModal('modal-contact-info');
-                backToSidebar();
-                document.getElementById('active-chat-container').classList.add('hidden');
-                document.getElementById('empty-chat-state').classList.remove('hidden');
-                showToast('Kontak dihapus.');
-            }
-        }
-
-        // ==================== MY PROFILE & SETTINGS ====================
+        // ==================== PROFILE & CONTACTS ====================
         function openProfileDrawer() {
-            document.getElementById('input-my-code').value = myProfile.code;
-            document.getElementById('input-my-bio').value = myProfile.bio;
-            document.getElementById('drawer-avatar').src = myProfile.avatar;
-            document.getElementById('profile-drawer').classList.remove('-translate-x-full');
+            const drawer = document.getElementById('profile-drawer');
+            const codeInput = document.getElementById('input-my-code');
+            const bioInput = document.getElementById('input-my-bio');
+            const avatarEl = document.getElementById('drawer-avatar');
+
+            if (codeInput) codeInput.value = myProfile.code;
+            if (bioInput) bioInput.value = myProfile.bio;
+            if (avatarEl) avatarEl.src = myProfile.avatar;
+            drawer?.classList.remove('-translate-x-full');
         }
 
         function closeProfileDrawer() {
-            document.getElementById('profile-drawer').classList.add('-translate-x-full');
+            document.getElementById('profile-drawer')?.classList.add('-translate-x-full');
         }
 
         function generateRandomUserCode() {
-            const rand = Math.floor(10000 + Math.random() * 90000);
-            document.getElementById('input-my-code').value = 'User' + rand;
+            const newCode = 'User' + Math.floor(10000 + Math.random() * 90000);
+            const input = document.getElementById('input-my-code');
+            if (input) input.value = newCode;
         }
 
         function randomizeAvatar() {
-            const seed = 'User' + Math.floor(Math.random() * 999999);
+            const seed = Math.random().toString(36).substring(2, 8);
             const url = `https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}&backgroundColor=00a884`;
-            document.getElementById('drawer-avatar').src = url;
+            myProfile.avatar = url;
+            const drawerAvatar = document.getElementById('drawer-avatar');
+            if (drawerAvatar) drawerAvatar.src = url;
         }
 
         function handleAvatarUpload(event) {
-            const file = event.target.files[0];
+            const file = event.target?.files?.[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (e) => {
-                document.getElementById('drawer-avatar').src = e.target.result;
+            reader.onload = e => {
+                myProfile.avatar = e.target.result;
+                const drawerAvatar = document.getElementById('drawer-avatar');
+                if (drawerAvatar) drawerAvatar.src = e.target.result;
             };
             reader.readAsDataURL(file);
         }
 
         function copyMyCode() {
             const input = document.getElementById('input-my-code');
-            input.select();
-            document.execCommand('copy');
-            showToast('Kode Anda disalin ke papan klip!');
+            const code = (input?.value || myProfile.code).trim();
+            if (input) {
+                input.select();
+                document.execCommand('copy');
+            }
+            showToast(`Kode ${code} disalin ke papan klip!`);
         }
 
         async function saveProfile() {
-            const newCode = document.getElementById('input-my-code').value.trim();
-            const newBio = document.getElementById('input-my-bio').value.trim();
-            const newAvatar = document.getElementById('drawer-avatar').src;
-
-            if (!newCode) {
-                showToast('Kode pengguna tidak boleh kosong!');
+            const rawCode = (document.getElementById('input-my-code')?.value || '').trim();
+            const bio = (document.getElementById('input-my-bio')?.value || '').trim() || 'Ada untuk mengobrol!';
+            if (!rawCode) {
+                showToast('Kode pengguna tidak boleh kosong.');
                 return;
             }
-
-            myProfile.code = newCode;
-            myProfile.bio = newBio || 'Ada untuk mengobrol!';
-            myProfile.avatar = newAvatar;
-
+            const cleanCode = rawCode.replace(/\s+/g, '_');
+            myProfile.code = cleanCode;
+            myProfile.bio = bio;
+            saveDeviceCodePersistently(cleanCode);
             updateMyProfileUI();
-            await syncMyPresenceToCloud();
-            processIncomingCloudMessages();
-
+            renderContactList();
             closeProfileDrawer();
-            showToast('Profil & kode diperbarui!');
+            showToast('Profil dan kode akun berhasil disimpan.');
+
+            if (db && currentUser) {
+                try {
+                    await setDoc(
+                        doc(db, 'artifacts', appId, 'public', 'data', 'codechat_devices', deviceFingerprint),
+                        { code: cleanCode, deviceFingerprint, updatedAt: Date.now() },
+                        { merge: true }
+                    );
+                } catch (e) {
+                    console.error('Device code update error:', e);
+                }
+            }
+            await syncMyPresenceToCloud();
         }
 
-        // ==================== STATUS UPDATES ====================
-        function renderStatusList() {
-            const list = document.getElementById('contact-status-list');
-            const withStatus = contacts.filter(c => c.status !== null);
+        function openAddContactModal() {
+            const codeInput = document.getElementById('new-contact-code');
+            const aliasInput = document.getElementById('new-contact-alias');
+            if (codeInput) codeInput.value = '';
+            if (aliasInput) aliasInput.value = '';
+            document.getElementById('modal-add-contact')?.classList.remove('hidden');
+        }
 
-            if (myProfile.status) {
-                document.getElementById('my-status-subtext').textContent = myProfile.status.time;
-            }
+        function fillRandomCodeForNewContact() {
+            const input = document.getElementById('new-contact-code');
+            if (input) input.value = 'User' + Math.floor(10000 + Math.random() * 90000);
+        }
 
-            if (withStatus.length === 0) {
-                list.innerHTML = `<p class="text-xs text-[#8696a0] px-1">Belum ada pembaruan status dari kontak.</p>`;
+        function addNewContact() {
+            const code = (document.getElementById('new-contact-code')?.value || '').trim();
+            const alias = (document.getElementById('new-contact-alias')?.value || '').trim();
+            if (!code) {
+                showToast('Masukkan kode pengguna terlebih dahulu.');
                 return;
             }
+            const existing = contacts.find(c => c.code.toLowerCase() === code.toLowerCase());
+            if (existing) {
+                if (alias) existing.alias = alias;
+            } else {
+                const cloud = cloudUsersMap[code];
+                contacts.unshift({
+                    code,
+                    alias,
+                    avatar: cloud?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${code}&backgroundColor=00a884`,
+                    bio: cloud?.bio || 'Pengguna CodeChat',
+                    online: Boolean(cloud?.online),
+                    unread: 0,
+                    status: cloud?.status || null
+                });
+            }
+            closeModal('modal-add-contact');
+            renderContactList();
+            selectChat(code, false);
+            showToast(`Kontak ${code} ditambahkan.`);
+        }
 
-            list.innerHTML = withStatus.map(c => `
-                <div onclick="viewStatus('${c.id}')" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#202c33] cursor-pointer transition">
-                    <img src="${c.avatar}" class="w-12 h-12 rounded-full object-cover p-0.5 border-2 border-[#00a884]">
-                    <div>
-                        <h4 class="font-semibold text-sm text-[#e9edef]">${escapeHTML(c.alias)}</h4>
-                        <p class="text-xs text-[#8696a0]">${escapeHTML(c.status.time)}</p>
-                    </div>
+        function openContactInfoModal() {
+            if (!activeChatId) return;
+            if (activeChatIsGroup) {
+                openGroupInfoModal(activeChatId);
+                return;
+            }
+            const cnt = contacts.find(c => c.code === activeChatId);
+            const cloud = cloudUsersMap[activeChatId];
+            document.getElementById('info-modal-title').textContent = 'Info Kontak';
+            document.getElementById('info-avatar').src = cloud?.avatar || cnt?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${activeChatId}&backgroundColor=00a884`;
+            document.getElementById('info-code').textContent = activeChatId;
+            document.getElementById('info-bio').textContent = `"${cloud?.bio || cnt?.bio || 'Ada untuk mengobrol!'}"`;
+            document.getElementById('info-group-members-box')?.classList.add('hidden');
+            document.getElementById('info-alias-label').textContent = 'KUSTOMISASI NAMA KONTAK INI';
+            document.getElementById('edit-contact-alias').value = cnt?.alias || '';
+            document.getElementById('info-delete-text').textContent = 'Hapus Kontak';
+            document.getElementById('modal-contact-info')?.classList.remove('hidden');
+        }
+
+        function saveContactAlias() {
+            if (!activeChatId || activeChatIsGroup) return;
+            const alias = (document.getElementById('edit-contact-alias')?.value || '').trim();
+            const cnt = contacts.find(c => c.code === activeChatId);
+            if (cnt) {
+                cnt.alias = alias;
+            } else {
+                contacts.push({
+                    code: activeChatId,
+                    alias,
+                    avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${activeChatId}&backgroundColor=00a884`,
+                    bio: 'Pengguna CodeChat',
+                    online: true,
+                    unread: 0,
+                    status: null
+                });
+            }
+            closeModal('modal-contact-info');
+            updateChatHeader();
+            renderContactList();
+            showToast('Nama kontak diperbarui.');
+        }
+
+        function deleteCurrentContact() {
+            if (!activeChatId || activeChatIsGroup) return;
+            contacts = contacts.filter(c => c.code !== activeChatId);
+            closeModal('modal-contact-info');
+            activeChatId = null;
+            document.getElementById('active-chat-container')?.classList.add('hidden');
+            document.getElementById('empty-chat-state')?.classList.remove('hidden');
+            renderContactList();
+            showToast('Kontak dihapus.');
+        }
+
+        // ==================== GROUPS ====================
+        function openCreateGroupModal() {
+            const nameEl = document.getElementById('new-group-name');
+            const membersEl = document.getElementById('new-group-members');
+            const myCodeSpan = document.getElementById('group-modal-my-code');
+            if (nameEl) nameEl.value = '';
+            if (membersEl) membersEl.value = '';
+            if (myCodeSpan) myCodeSpan.textContent = myProfile.code;
+            document.getElementById('modal-create-group')?.classList.remove('hidden');
+        }
+
+        async function createNewGroup() {
+            const name = (document.getElementById('new-group-name')?.value || '').trim();
+            const rawMembers = (document.getElementById('new-group-members')?.value || '').trim();
+            if (!name) {
+                showToast('Masukkan nama grup terlebih dahulu.');
+                return;
+            }
+            const parsedMembers = rawMembers
+                ? rawMembers.split(',').map(s => s.trim()).filter(Boolean)
+                : [];
+            const members = Array.from(new Set([myProfile.code, ...parsedMembers]));
+            const groupId = 'GRP-' + Math.floor(1000 + Math.random() * 9000);
+            const groupObj = {
+                id: groupId,
+                name,
+                members,
+                createdBy: myProfile.code,
+                avatar: `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(groupId)}`,
+                unread: 0
+            };
+
+            groups.unshift(groupObj);
+            closeModal('modal-create-group');
+            renderContactList();
+            selectChat(groupId, true);
+            showToast(`Grup "${name}" dibuat.`);
+
+            if (db && currentUser) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'codechat_groups', groupId), groupObj);
+                } catch (e) {
+                    console.error('Create group error:', e);
+                }
+            }
+        }
+
+        function openGroupInfoModal(groupId) {
+            const grp = groups.find(g => g.id === groupId);
+            if (!grp) return;
+            activeGroupInfoId = groupId;
+            document.getElementById('group-info-avatar').src = grp.avatar || `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(groupId)}`;
+            document.getElementById('group-info-name').textContent = grp.name;
+            document.getElementById('group-info-id').textContent = grp.id;
+            const memberList = grp.members || [];
+            document.getElementById('group-member-count').textContent = String(memberList.length);
+            document.getElementById('group-members-list').innerHTML = memberList.map(m => `
+                <div class="flex items-center justify-between bg-[#202c33] px-3 py-1.5 rounded-lg text-xs">
+                    <span class="font-mono text-[#e9edef]">${m}</span>
+                    <span class="text-[#8696a0]">${getContactDisplayName(m)}</span>
                 </div>
             `).join('');
+            document.getElementById('modal-group-info')?.classList.remove('hidden');
         }
 
+        async function addMemberToActiveGroup() {
+            if (!activeGroupInfoId) return;
+            const input = document.getElementById('add-member-code-input');
+            const newCode = (input?.value || '').trim();
+            if (!newCode) return;
+            const grp = groups.find(g => g.id === activeGroupInfoId);
+            if (!grp) return;
+            grp.members = Array.from(new Set([...(grp.members || []), newCode]));
+            if (input) input.value = '';
+            openGroupInfoModal(activeGroupInfoId);
+            updateChatHeader();
+            renderContactList();
+
+            if (db && currentUser) {
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'codechat_groups', grp.id), {
+                        members: arrayUnion(newCode)
+                    });
+                } catch (e) {
+                    console.error('Add group member error:', e);
+                }
+            }
+        }
+
+        async function leaveActiveGroup() {
+            if (!activeGroupInfoId) return;
+            const grpId = activeGroupInfoId;
+            groups = groups.filter(g => g.id !== grpId);
+            closeModal('modal-group-info');
+            if (activeChatId === grpId && activeChatIsGroup) {
+                activeChatId = null;
+                document.getElementById('active-chat-container')?.classList.add('hidden');
+                document.getElementById('empty-chat-state')?.classList.remove('hidden');
+            }
+            renderContactList();
+            if (db && currentUser) {
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'codechat_groups', grpId), {
+                        members: arrayRemove(myProfile.code)
+                    });
+                } catch (e) {
+                    console.error('Leave group error:', e);
+                }
+            }
+        }
+
+        // ==================== STATUS ====================
         function openCreateStatusModal() {
-            document.getElementById('status-text-input').value = '';
-            tempStatusImage = null;
-            document.getElementById('status-image-preview').classList.add('hidden');
-            document.getElementById('modal-create-status').classList.remove('hidden');
+            pendingStatusImage = null;
+            currentStatusColorIdx = 0;
+            const box = document.getElementById('status-preview-box');
+            const img = document.getElementById('status-image-preview');
+            const txt = document.getElementById('status-text-input');
+            if (box) box.className = `h-64 ${statusColors[0]} flex flex-col items-center justify-center p-6 text-center relative transition-colors`;
+            if (img) {
+                img.src = '';
+                img.classList.add('hidden');
+            }
+            if (txt) txt.value = '';
+            document.getElementById('modal-create-status')?.classList.remove('hidden');
         }
 
         function cycleStatusColor() {
-            const box = document.getElementById('status-preview-box');
-            box.classList.remove(statusColors[currentStatusColorIdx]);
             currentStatusColorIdx = (currentStatusColorIdx + 1) % statusColors.length;
-            box.classList.add(statusColors[currentStatusColorIdx]);
+            const box = document.getElementById('status-preview-box');
+            if (box) {
+                statusColors.forEach(c => box.classList.remove(c));
+                box.classList.add(statusColors[currentStatusColorIdx]);
+            }
         }
 
         function handleStatusImageUpload(event) {
-            const file = event.target.files[0];
+            const file = event.target?.files?.[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (e) => {
-                tempStatusImage = e.target.result;
+            reader.onload = e => {
+                pendingStatusImage = e.target.result;
                 const img = document.getElementById('status-image-preview');
-                img.src = tempStatusImage;
-                img.classList.remove('hidden');
+                if (img) {
+                    img.src = pendingStatusImage;
+                    img.classList.remove('hidden');
+                }
             };
             reader.readAsDataURL(file);
         }
 
         async function publishStatus() {
-            const text = document.getElementById('status-text-input').value.trim();
-            if (!text && !tempStatusImage) {
-                showToast('Tulis teks atau pilih foto untuk status!');
+            const text = (document.getElementById('status-text-input')?.value || '').trim();
+            if (!text && !pendingStatusImage) {
+                showToast('Ketik teks atau pilih foto untuk status.');
                 return;
             }
-
             myProfile.status = {
-                text: text,
-                bg: statusColors[currentStatusColorIdx],
-                image: tempStatusImage,
-                time: 'Baru saja (' + getCurrentTime() + ')'
+                text,
+                image: pendingStatusImage,
+                color: statusColors[currentStatusColorIdx],
+                time: formatTimeNow()
             };
-
-            closeModal('modal-create-status');
+            updateMyProfileUI();
             renderStatusList();
+            closeModal('modal-create-status');
+            showToast('Status berhasil dipublikasikan.');
             await syncMyPresenceToCloud();
-            showToast('Status berhasil dipublikasikan!');
         }
 
-        function viewStatus(targetId) {
-            let statusData, name, avatar;
-            if (targetId === 'me') {
-                if (!myProfile.status) {
-                    openCreateStatusModal();
-                    return;
-                }
-                statusData = myProfile.status;
-                name = `Status Saya (${myProfile.code})`;
+        function renderStatusList() {
+            const listEl = document.getElementById('contact-status-list');
+            if (!listEl) return;
+            const items = contacts.filter(c => c.status || (cloudUsersMap[c.code] && cloudUsersMap[c.code].status));
+            if (items.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-[#8696a0] px-1">Belum ada pembaruan status dari kontak.</p>`;
+                return;
+            }
+            listEl.innerHTML = items.map(c => {
+                const st = (cloudUsersMap[c.code] && cloudUsersMap[c.code].status) || c.status;
+                return `
+                    <div onclick="viewStatus('${c.code}')" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#202c33] cursor-pointer transition">
+                        <img src="${c.avatar}" class="w-11 h-11 rounded-full object-cover border-2 border-[#00a884]">
+                        <div class="min-w-0">
+                            <h4 class="text-sm font-semibold text-[#e9edef] truncate">${getContactDisplayName(c.code)}</h4>
+                            <p class="text-xs text-[#8696a0] truncate">${st.text || 'Pembaruan foto'} • ${st.time || 'Baru saja'}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function viewStatus(targetCode) {
+            let st = null;
+            let name = '';
+            let avatar = '';
+            if (targetCode === 'me') {
+                st = myProfile.status;
+                name = myProfile.code;
                 avatar = myProfile.avatar;
             } else {
-                const c = contacts.find(item => item.id === targetId);
-                if (!c || !c.status) return;
-                statusData = c.status;
-                name = c.alias;
-                avatar = c.avatar;
+                const cnt = contacts.find(c => c.code === targetCode);
+                const cloud = cloudUsersMap[targetCode];
+                st = cloud?.status || cnt?.status;
+                name = getContactDisplayName(targetCode);
+                avatar = cloud?.avatar || cnt?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${targetCode}&backgroundColor=00a884`;
+            }
+            if (!st) {
+                showToast('Belum ada status untuk ditampilkan.');
+                return;
             }
 
             document.getElementById('viewer-avatar').src = avatar;
             document.getElementById('viewer-name').textContent = name;
-            document.getElementById('viewer-time').textContent = statusData.time;
-            document.getElementById('viewer-text').textContent = statusData.text || '';
-
+            document.getElementById('viewer-time').textContent = st.time || 'Baru saja';
             const canvas = document.getElementById('viewer-canvas');
-            canvas.className = `flex-1 flex items-center justify-center p-8 text-center relative ${statusData.bg || 'bg-emerald-700'}`;
-
-            const imgEl = document.getElementById('viewer-image');
-            if (statusData.image) {
-                imgEl.src = statusData.image;
-                imgEl.classList.remove('hidden');
-            } else {
-                imgEl.classList.add('hidden');
+            const img = document.getElementById('viewer-image');
+            const txt = document.getElementById('viewer-text');
+            if (canvas) canvas.className = `flex-1 flex items-center justify-center p-8 text-center relative ${st.color || 'bg-emerald-700'}`;
+            if (st.image && img) {
+                img.src = st.image;
+                img.classList.remove('hidden');
+            } else if (img) {
+                img.classList.add('hidden');
             }
-
-            document.getElementById('overlay-status-viewer').classList.remove('hidden');
+            if (txt) txt.textContent = st.text || '';
 
             const bar = document.getElementById('status-progress-bar');
-            bar.style.width = '0%';
-            clearInterval(statusViewerTimer);
-            let progress = 0;
-            statusViewerTimer = setInterval(() => {
-                progress += 2.5;
-                bar.style.width = progress + '%';
-                if (progress >= 100) {
-                    closeStatusViewer();
-                }
-            }, 100);
+            if (bar) {
+                bar.style.width = '0%';
+                requestAnimationFrame(() => {
+                    bar.style.transition = 'width 4s linear';
+                    bar.style.width = '100%';
+                });
+            }
+
+            document.getElementById('overlay-status-viewer')?.classList.remove('hidden');
+            clearTimeout(window._statusViewerTimer);
+            window._statusViewerTimer = setTimeout(closeStatusViewer, 4000);
         }
 
         function closeStatusViewer() {
-            clearInterval(statusViewerTimer);
-            document.getElementById('overlay-status-viewer').classList.add('hidden');
+            clearTimeout(window._statusViewerTimer);
+            document.getElementById('overlay-status-viewer')?.classList.add('hidden');
         }
 
-        // ==================== VOICE & VIDEO CALLS ====================
-        function startCall(type) {
-            const chatEntity = getActiveChatEntity();
-            if (!chatEntity) return;
+        // ==================== CALLS ====================
+        function startCall(mode) {
+            if (!activeChatId) return;
+            const badge = document.getElementById('call-type-badge');
+            const targetName = document.getElementById('call-target-name');
+            const targetAvatar = document.getElementById('call-target-avatar');
+            const statusText = document.getElementById('call-status-text');
+            const pip = document.getElementById('video-pip');
+            const pipAvatar = document.getElementById('pip-my-avatar');
 
-            document.getElementById('call-type-badge').textContent = type === 'video'
-                ? (chatEntity.isGroup ? 'PANGGILAN VIDEO GRUP' : 'PANGGILAN VIDEO')
-                : (chatEntity.isGroup ? 'PANGGILAN SUARA GRUP' : 'PANGGILAN SUARA');
-            document.getElementById('call-target-name').textContent = chatEntity.alias;
-            document.getElementById('call-target-avatar').src = chatEntity.avatar;
-            document.getElementById('call-status-text').textContent = 'Memanggil...';
-
-            if (type === 'video') {
-                document.getElementById('pip-my-avatar').src = myProfile.avatar;
-                document.getElementById('video-pip').classList.remove('hidden');
-            } else {
-                document.getElementById('video-pip').classList.add('hidden');
+            if (badge) badge.textContent = mode === 'video' ? 'PANGGILAN VIDEO' : 'PANGGILAN SUARA';
+            if (targetName) targetName.textContent = getContactDisplayName(activeChatId);
+            if (targetAvatar) targetAvatar.src = document.getElementById('chat-header-avatar')?.src || myProfile.avatar;
+            if (statusText) statusText.textContent = 'Menghubungkan...';
+            if (pip) {
+                if (mode === 'video') pip.classList.remove('hidden');
+                else pip.classList.add('hidden');
             }
+            if (pipAvatar) pipAvatar.src = myProfile.avatar;
 
-            document.getElementById('overlay-call').classList.remove('hidden');
-
-            setTimeout(() => {
-                if (document.getElementById('overlay-call').classList.contains('hidden')) return;
-                callSeconds = 0;
-                callInterval = setInterval(() => {
-                    callSeconds++;
-                    const m = Math.floor(callSeconds / 60).toString().padStart(2, '0');
-                    const s = (callSeconds % 60).toString().padStart(2, '0');
-                    document.getElementById('call-status-text').textContent = `Terhubung • ${m}:${s}`;
-                }, 1000);
-            }, 2000);
+            document.getElementById('overlay-call')?.classList.remove('hidden');
+            callSeconds = 0;
+            clearInterval(callTimerInterval);
+            callTimerInterval = setInterval(() => {
+                callSeconds++;
+                const mm = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+                const ss = String(callSeconds % 60).padStart(2, '0');
+                if (statusText) statusText.textContent = `Terhubung • ${mm}:${ss}`;
+            }, 1000);
         }
 
         function toggleCallMute() {
             isMuted = !isMuted;
-            const btn = document.getElementById('btn-mute-call');
-            btn.className = isMuted ? 'p-3.5 rounded-full bg-white text-[#111b21] transition' : 'p-3.5 rounded-full bg-[#2a3942] hover:bg-[#374248] text-white transition';
-            showToast(isMuted ? 'Mikrofon dimatikan' : 'Mikrofon dinyalakan');
+            showToast(isMuted ? 'Mikrofon dimatikan' : 'Mikrofon aktif');
         }
 
         function toggleCallSpeaker() {
-            showToast('Mode Speaker aktif');
+            isSpeakerOn = !isSpeakerOn;
+            showToast(isSpeakerOn ? 'Speaker aktif' : 'Speaker dimatikan');
         }
 
         function endCall() {
-            clearInterval(callInterval);
-            document.getElementById('overlay-call').classList.add('hidden');
-            showToast('Panggilan berakhir');
+            clearInterval(callTimerInterval);
+            document.getElementById('overlay-call')?.classList.add('hidden');
         }
 
-        // Expose functions to global window for inline HTML handlers
+        // ==================== CLOUD LISTENERS ====================
+        function listenToCloudUsers() {
+            if (!db) return;
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'codechat_users'), snapshot => {
+                snapshot.docChanges().forEach(change => {
+                    const data = change.doc.data();
+                    if (!data || !data.code) return;
+                    cloudUsersMap[data.code] = data;
+                });
+                updateChatHeader();
+                renderContactList();
+            });
+        }
+
+        function listenToCloudGroups() {
+            if (!db) return;
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'codechat_groups'), snapshot => {
+                snapshot.docChanges().forEach(change => {
+                    const grp = change.doc.data();
+                    if (!grp || !grp.id) return;
+                    const isMember = Array.isArray(grp.members) && grp.members.includes(myProfile.code);
+                    const idx = groups.findIndex(g => g.id === grp.id);
+                    if (isMember) {
+                        if (idx === -1) groups.unshift({ ...grp, unread: 0 });
+                        else groups[idx] = { ...groups[idx], ...grp };
+                    } else if (idx !== -1) {
+                        groups.splice(idx, 1);
+                    }
+                });
+                renderContactList();
+            });
+        }
+
+        function listenToCloudMessages() {
+            if (!db) return;
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'codechat_messages'), snapshot => {
+                let changed = false;
+                snapshot.docChanges().forEach(change => {
+                    if (change.type !== 'added') return;
+                    const msg = change.doc.data();
+                    if (!msg || !msg.id || seenMessageIds.has(msg.id)) return;
+
+                    const isDirectForMe = msg.recipient === myProfile.code;
+                    const isGroupForMe = msg.groupId && groups.some(g => g.id === msg.groupId && (g.members || []).includes(myProfile.code));
+                    const isFromMe = msg.sender === myProfile.code;
+
+                    if (!isDirectForMe && !isGroupForMe && !isFromMe) return;
+
+                    seenMessageIds.add(msg.id);
+                    const threadKey = msg.groupId ? msg.groupId : getChatThreadId(msg.sender, msg.recipient);
+                    if (!messagesByChat[threadKey]) messagesByChat[threadKey] = [];
+                    messagesByChat[threadKey].push(msg);
+                    messagesByChat[threadKey].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+                    changed = true;
+
+                    if (!isFromMe) {
+                        const senderDisplay = getContactDisplayName(msg.sender);
+                        const preview = msg.type === 'text' ? msg.content : `Mengirim ${msg.type}`;
+                        if (msg.groupId) {
+                            const grp = groups.find(g => g.id === msg.groupId);
+                            const isViewingThisGroup = activeChatIsGroup && activeChatId === msg.groupId && !document.hidden;
+                            if (!isViewingThisGroup) {
+                                if (grp) grp.unread = (grp.unread || 0) + 1;
+                                triggerIncomingMessageNotification(
+                                    `${senderDisplay} @ ${grp?.name || 'Grup'}`,
+                                    preview,
+                                    grp?.avatar,
+                                    msg.groupId,
+                                    true
+                                );
+                            }
+                        } else {
+                            let cnt = contacts.find(c => c.code === msg.sender);
+                            if (!cnt) {
+                                const cloud = cloudUsersMap[msg.sender];
+                                cnt = {
+                                    code: msg.sender,
+                                    alias: '',
+                                    avatar: cloud?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${msg.sender}&backgroundColor=00a884`,
+                                    bio: cloud?.bio || 'Pengguna CodeChat',
+                                    online: true,
+                                    unread: 0,
+                                    status: cloud?.status || null
+                                };
+                                contacts.unshift(cnt);
+                            }
+                            const isViewingThisChat = !activeChatIsGroup && activeChatId === msg.sender && !document.hidden;
+                            if (!isViewingThisChat) {
+                                cnt.unread = (cnt.unread || 0) + 1;
+                                triggerIncomingMessageNotification(
+                                    senderDisplay,
+                                    preview,
+                                    cnt.avatar,
+                                    msg.sender,
+                                    false
+                                );
+                            }
+                        }
+                    }
+                });
+
+                if (changed) {
+                    renderMessages();
+                    renderContactList();
+                }
+            });
+        }
+
+        // Expose functions to inline HTML event handlers
         Object.assign(window, {
-            switchTab, openProfileDrawer, closeProfileDrawer, generateRandomUserCode,
-            randomizeAvatar, handleAvatarUpload, copyMyCode, saveProfile,
-            openAddContactModal, fillRandomCodeForNewContact, addNewContact,
-            openContactInfoModal, saveContactAlias, deleteCurrentContact,
-            openCreateGroupModal, createNewGroup, openGroupInfoModal,
-            addMemberToActiveGroup, leaveActiveGroup,
-            selectChat, backToSidebar, renderContactList,
-            sendTextMessage, toggleMicSendButton, toggleStickerDrawer, sendSticker,
-            toggleAttachmentMenu, handleSendFile, startVoiceRecording,
-            cancelVoiceRecording, sendVoiceRecording, playSimulatedVN,
-            openCreateStatusModal, cycleStatusColor, handleStatusImageUpload,
-            publishStatus, viewStatus, closeStatusViewer,
-            startCall, toggleCallMute, toggleCallSpeaker, endCall, closeModal
+            requestNotificationPermission,
+            openCreateGroupModal,
+            openAddContactModal,
+            openProfileDrawer,
+            closeProfileDrawer,
+            switchTab,
+            renderContactList,
+            openCreateStatusModal,
+            viewStatus,
+            closeStatusViewer,
+            generateRandomUserCode,
+            randomizeAvatar,
+            handleAvatarUpload,
+            copyMyCode,
+            saveProfile,
+            backToSidebar,
+            openContactInfoModal,
+            startCall,
+            toggleStickerDrawer,
+            toggleAttachmentMenu,
+            handleSendFile,
+            sendTextMessage,
+            toggleMicSendButton,
+            scrollMessagesToBottom,
+            startVoiceRecording,
+            cancelVoiceRecording,
+            sendVoiceRecording,
+            closeModal,
+            fillRandomCodeForNewContact,
+            addNewContact,
+            createNewGroup,
+            addMemberToActiveGroup,
+            leaveActiveGroup,
+            deleteCurrentContact,
+            saveContactAlias,
+            cycleStatusColor,
+            handleStatusImageUpload,
+            publishStatus,
+            toggleCallMute,
+            toggleCallSpeaker,
+            endCall,
+            selectChat,
+            sendSticker
         });
+
+        initApp();
     </script>
 </body>
 </html>
